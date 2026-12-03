@@ -33,6 +33,8 @@ The [release receipt](release.json) identifies the committed game source, the do
 | --- | --- |
 | `npm run build` and `npm run typecheck` | Both passed. A second build in a separate output directory reproduced all 13 files. |
 | `npm run test:unit -- --maxWorkers=1 --testTimeout=25000` | 810 passed across 71 files. |
+| [Four reward playthroughs](../../tests/e2e/lantern-rewards.spec.ts) | The fresh rescue, improved revisit, unavailable storage and v0.1.6 resume passed in production Chromium. |
+| [Direct route to Bellwater](../../tests/e2e/first-bow-lantern.spec.ts) | A separate fresh captain accepted the nine-action rescue with **Continue to Bellwater**, read *Another bell* and arrived at turn 00 with Rue’s lamp fitted. |
 | `node tools/verify-design.mjs` | 32 of 32 design-reference checks passed. |
 | `npm run check:assets` | 83 asset families validated. |
 | Downloadable ZIP | An extracted copy served on a fresh local origin opened Home and the 0/24 Harbor log in Chromium. There were no earned revisit buttons or page errors. |
