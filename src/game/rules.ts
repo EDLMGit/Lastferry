@@ -3,12 +3,15 @@ export type { Level } from '../levels/level';
 export type Action =
   | { type: 'move'; to: string }
   | { type: 'board' | 'unload'; passengerIds: string[] }
+  | { type: 'take-tow' }
+  | { type: 'moor-skiff' }
   | { type: 'open-bridge' }
   | { type: 'wait' };
 export type State = {
   turn: number;
   tideLevel: number;
   bridgeOpen?: boolean;
+  skiff?: { status: 'moored' | 'attached' | 'delivered'; nodeId: string; arrivalFrom: string | null };
   boatNodeId: string;
   aboard: string[];
   waitingByPier: Record<string, string[]>;
@@ -16,6 +19,7 @@ export type State = {
   status: 'playing' | 'won' | 'lost';
   lossReason: null
     | { code: 'PASSENGER_STRANDED'; pierId: string; passengerIds: string[] }
+    | { code: 'SKIFF_LINE_FLOODED'; pierId: string }
     | { code: 'RETURN_CUT_OFF'; edgeId: string; passengerIds: string[] }
     | { code: 'RETURN_DEPTH'; edgeId: string; passengerIds: string[]; draft: number }
     | { code: 'RETURN_CAPACITY'; edgeId: string; passengerIds: string[]; offshoreSlots: number; homewardTrips: number };
@@ -27,6 +31,7 @@ export function initial(l: Level = level): State {
     tideLevel: l.rules.tide.initialLevel,
     ...copy(l.start),
     ...(l.bridge ? { bridgeOpen: false } : {}),
+    ...(l.tow ? { skiff: { status: 'moored' as const, nodeId: l.tow.startNodeId, arrivalFrom: null } } : {}),
     delivered: [],
     status: 'playing',
     lossReason: null,
@@ -156,6 +161,7 @@ export function passageError(s: State, to: string, l = level): string | null {
   const edge = edgeTo(s, to, l);
   const node = l.nodes.find((n) => n.id === to);
   if (!edge || !node) return 'Choose an adjacent waypoint. Each passage is one turn.';
+  if (s.skiff?.status === 'attached' && edge.towBlocked) return 'The tow cannot make this bend.';
   if (l.bridge?.edgeId === edge.id && !s.bridgeOpen) return bridgeStatus(s, l);
   const flow = passageFlow(edge, s.tideLevel);
   if (flow && flow.from !== s.boatNodeId)
@@ -168,9 +174,19 @@ export function passageError(s: State, to: string, l = level): string | null {
 
 export function validate(s: State, a: Action, l = level): string | null {
   if (s.status !== 'playing') return 'This crossing has ended. Undo or restart to continue.';
-  if (!a || !['move', 'board', 'unload', 'wait', 'open-bridge'].includes(a.type)) return 'Unknown action.';
+  if (!a || !['move', 'board', 'unload', 'wait', 'open-bridge', 'take-tow', 'moor-skiff'].includes(a.type)) return 'Unknown action.';
   if (a.type === 'wait') return null;
   if (a.type === 'move') return passageError(s, a.to, l);
+  if (a.type === 'take-tow' || a.type === 'moor-skiff') {
+    const skiff = s.skiff, pier = pierAt(s, l);
+    if (!l.tow || !skiff) return 'There is no tow on this crossing.';
+    if (skiff.status === 'delivered') return 'Nell’s skiff is already secured at Harbor.';
+    if (!pier) return 'Handle the towline at a mooring.';
+    if (pier.elevation <= s.tideLevel) return 'The cleat is underwater. The towline cannot be reached.';
+    if (a.type === 'moor-skiff') return skiff.status === 'attached' ? null : 'Take the skiff in tow first.';
+    if (skiff.status === 'attached') return 'The skiff is already in tow.';
+    return skiff.nodeId === s.boatNodeId ? null : `The skiff is moored at ${nodeName(skiff.nodeId, l)}.`;
+  }
   if (a.type === 'open-bridge') {
     if (!l.bridge) return 'There is no swing bridge in this cove.';
     if (s.bridgeOpen) return `${l.bridge.name} is already open.`;
@@ -203,7 +219,18 @@ export function reduce(s: State, a: Action, l = level): State {
   if (validate(s, a, l)) return s;
   const n = copy(s),
     pier = pierAt(s, l);
-  if (a.type === 'move') n.boatNodeId = a.to;
+  if (a.type === 'move') {
+    n.boatNodeId = a.to;
+    if (n.skiff?.status === 'attached') {
+      n.skiff.arrivalFrom = s.boatNodeId;
+      n.skiff.nodeId = a.to;
+    }
+  }
+  if (a.type === 'take-tow') n.skiff!.status = 'attached';
+  if (a.type === 'moor-skiff') {
+    n.skiff!.status = pier!.id === l.objective.deliveryPierId ? 'delivered' : 'moored';
+    n.skiff!.arrivalFrom = null;
+  }
   if (a.type === 'open-bridge') n.bridgeOpen = true;
   if (a.type === 'board') {
     n.aboard.push(...a.passengerIds);
@@ -230,7 +257,12 @@ export function reduce(s: State, a: Action, l = level): State {
     }
   }
   if (n.status !== 'lost') {
-    if (l.objective.requiredPassengerIds.every((id) => n.delivered.includes(id))) n.status = 'won';
+    const cleat = n.skiff?.status === 'moored' && l.piers.find(p => p.nodeId === n.skiff!.nodeId);
+    if (cleat && n.tideLevel >= cleat.elevation) {
+      n.status = 'lost';
+      n.lossReason = { code: 'SKIFF_LINE_FLOODED', pierId: cleat.id };
+    } else if ((!n.skiff || n.skiff.status === 'delivered') &&
+      l.objective.requiredPassengerIds.every((id) => n.delivered.includes(id))) n.status = 'won';
     else {
       n.lossReason = checkReturn(n, l);
       if (n.lossReason) n.status = 'lost';
@@ -249,6 +281,7 @@ export function legalActions(s: State, l = level): Action[] {
       ...l.nodes.map((n) => ({ type: 'move' as const, to: n.id })),
     ];
   if (l.bridge) actions.push({ type: 'open-bridge' });
+  if (l.tow) actions.push({ type: 'take-tow' }, { type: 'moor-skiff' });
   for (const type of ['board', 'unload'] as const) {
     const ids = type === 'board' ? (p ? s.waitingByPier[p.id] : []) : s.aboard;
     for (let mask = 1; mask < 1 << ids.length; mask++)

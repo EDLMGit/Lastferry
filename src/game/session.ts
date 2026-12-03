@@ -26,14 +26,22 @@ export class Session {
   finish() {
     this.busy = false;
   }
+  get canAcceptCompletion() {
+    return !this.busy && !this.accepted && this.state.status === 'won' && this.state === this.committedWin;
+  }
+  takeCompletion() {
+    if (!this.canAcceptCompletion) return false;
+    this.accepted = true;
+    return true;
+  }
   get result() {
-    return !this.busy && !this.accepted && this.state.status === 'won' && this.state === this.committedWin
+    return this.canAcceptCompletion
       ? resultFor(this.level.id, this.state.turn, this.successfulUndos)
       : null;
   }
   takeResult() {
     const result = this.result;
-    if (result) this.accepted = true;
+    if (result) this.takeCompletion();
     return result;
   }
   get fulfillsMossRequest() {

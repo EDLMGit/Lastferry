@@ -2,6 +2,7 @@ import data from '../../data/first-crossing.level.json' with { type: 'json' };
 import holdingData from '../../data/holding-pier.level.json' with { type: 'json' };
 import bellwaterData from '../../data/bellwater.level.json' with { type: 'json' };
 import driftwoodData from '../../data/driftwood-yard.level.json' with { type: 'json' };
+import towJob from '../../data/nells-tow.level.json' with { type: 'json' };
 import wideData from '../../data/wide-berth.level.json' with { type: 'json' };
 import sheltersData from '../../data/two-shelters.level.json' with { type: 'json' };
 import reefData from '../../data/reef-return.level.json' with { type: 'json' };
@@ -14,12 +15,14 @@ import lastFerryData from '../../data/last-ferry.level.json' with { type: 'json'
 export type CurrentPhase = { tideLevel: number; from: string; to: string };
 export type Passage = (typeof data.edges)[number] & {
   current?: { name: string; phases: CurrentPhase[] };
+  towBlocked?: boolean;
 };
 export type Level = Pick<
   typeof data,
   'id' | 'title' | 'rules' | 'world' | 'nodes' | 'piers' | 'objective' | 'validation'
 > & {
   edges: Passage[];
+  tow?: { startNodeId: string };
   bridge?: { name: string; edgeId: string; signalPierId: string };
   passengers: ((typeof data.passengers)[number] & { appearance?: string })[];
   start: { boatNodeId: string; aboard: string[]; waitingByPier: Record<string, string[]> };
@@ -29,6 +32,21 @@ export const level: Level = data;
 export const holdingPier: Level = holdingData;
 export const bellwater: Level = bellwaterData;
 export const driftwoodYard: Level = driftwoodData;
+// This job visits the same authored shoreline, berths and channels as Driftwood.
+// Only its residents, the raised yard cleat and the tow's turning rules differ.
+const towPassages: Record<string, boolean> = towJob.towBlocked;
+if (towJob.map !== driftwoodYard.id || driftwoodYard.edges.some(e => !Object.hasOwn(towPassages, e.id)))
+  throw new Error('Nell’s tow requires a clearance rule on every Driftwood passage.');
+export const nellsTow: Level = {
+  ...driftwoodYard, id: towJob.id, title: towJob.title, tow: towJob.tow,
+  rules: { ...driftwoodYard.rules, failureRule: towJob.failureRule },
+  start: towJob.start, objective: towJob.objective, validation: towJob.validation,
+  edges: driftwoodYard.edges.map(edge => ({ ...edge, towBlocked: towPassages[edge.id] })),
+  piers: driftwoodYard.piers.map(p => p.nodeId === towJob.tow.startNodeId ? { ...p, elevation: towJob.yardCleatElevation } : p),
+  world: { ...driftwoodYard.world, islands: driftwoodYard.world.islands.map(island =>
+    island.id === 'yard-island' ? { ...island, elevation: towJob.yardCleatElevation } : island) },
+  passengers: driftwoodYard.passengers.filter(p => towJob.objective.requiredPassengerIds.includes(p.id)),
+};
 export const wideBerth = checkCurrents(wideData);
 export const twoShelters: Level = sheltersData;
 export function checkCurrents(l: Level): Level {

@@ -1,0 +1,27 @@
+{
+  "id": "nells-tow",
+  "title": "Nell’s tow",
+  "map": "driftwood-yard",
+  "tow": { "startNodeId": "yard" },
+  "failureRule": "required passenger waiting at a flooded pier or moored skiff tied to a flooded cleat",
+  "towBlocked": {
+    "harbor-yard": false,
+    "yard-mooring": false,
+    "harbor-mooring": false,
+    "mooring-bend": true,
+    "bend-reeds": true
+  },
+  "yardCleatElevation": 2,
+  "start": {
+    "boatNodeId": "harbor",
+    "aboard": [],
+    "waitingByPier": {
+      "harbor-pier": [],
+      "yard-pier": [],
+      "mooring-pier": [],
+      "reeds-pier": ["fern", "oat"]
+    }
+  },
+  "objective": { "deliveryPierId": "harbor-pier", "requiredPassengerIds": ["fern", "oat"] },
+  "validation": { "searchDepthLimit": 24, "witnessReplays": ["reviews/nells-tow/production-witnesses.json"] }
+}

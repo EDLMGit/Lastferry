@@ -11,7 +11,8 @@ export function occupiedPierDeadline(state: State, level: Level) {
         const rise = level.rules.tide.rises.find(
           (rise) => rise.afterTurn > state.turn && rise.level >= pier.elevation,
         );
-        return required && rise ? [{ pier, rise, actions: rise.afterTurn - state.turn }] : [];
+        const skiff = state.skiff?.status === 'moored' && state.skiff.nodeId === pier.nodeId;
+        return (required || skiff) && rise ? [{ pier, rise, actions: rise.afterTurn - state.turn }] : [];
       })
       .sort((a, b) => a.actions - b.actions)[0] ?? null
   );
@@ -27,6 +28,7 @@ export function nextWaterChange(state: State, level: Level) {
       name: nodeName(pier.nodeId, level),
       waiting: state.waitingByPier[pier.id] ?? [],
       winch: pier.id === level.bridge?.signalPierId && !state.bridgeOpen,
+      ...(level.tow ? { skiff: state.skiff?.status === 'moored' && state.skiff.nodeId === pier.nodeId } : {}),
     }));
   const edge = level.edges.find(edge => edge.current);
   const flow = edge && passageFlow(edge, rise.level);

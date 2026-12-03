@@ -1,5 +1,13 @@
 # Last Ferry: M1 gameplay rules
 
+## Optional crossing at Driftwood Yard
+
+In [Nell’s tow](../data/nells-tow.level.json), the empty skiff starts at the Yard. Fern and Oat wait at Reed Landing. **Take the tow** attaches a skiff moored at the captain’s current dry pier. **Moor the skiff** transfers the attached skiff to the current dry pier. Each costs one action and completes before the scheduled rise. The attached skiff follows the ferry on every permitted move. Its hull adds no passenger slots or draft. The two edges adjoining Shallow Bend are too tight for both hulls, in either direction and at every tide.
+
+A moored skiff floats as the water rises. If a rise covers its cleat before the towline is collected, the job is lost with `SKIFF_LINE_FLOODED`. The captain can Undo the action that caused it. Moored skiffs contribute to the occupied-landing forecast. The Yard cleat goes under on the second rise in this job. High Mooring stays dry. The ordinary Driftwood Journey rescue retains its original Yard elevation, passenger list and rules.
+
+At Harbor, **Moor the skiff** secures it with Nell. Delivering the rabbits and securing the skiff are separate actions in either order. The job ends only after both are complete. Undo restores the previous tide, ferry, passenger locations and skiff, including its previous approach when under tow. This optional rescue has no lantern rating. Its accepted keepsake leaves the Journey chapter and best scores intact. [Production witnesses](../reviews/nells-tow/production-witnesses.json)
+
 **Status: gameplay contract.** The playable application implements these rules independently of the reference validator. First Crossing's exact values remain below; later coves own their layouts and starting arrangements in separate level JSON files.
 
 The first cove is a short, forgiving introduction to loading, route depth, and changing tides. Its three successful witness routes require seven, seven, and eight committed actions. These counts do not establish playtime, difficulty, or replay value.

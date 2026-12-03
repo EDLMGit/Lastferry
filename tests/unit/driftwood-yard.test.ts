@@ -127,7 +127,7 @@ describe('Driftwood Yard production level', () => {
           : alternative.id === 'only-one-rabbit-at-last-safe-boarding'
             ? ['oat']
             : ['nell'];
-      expect(result.lossReason?.passengerIds).toEqual(lost);
+      expect(result.lossReason).toMatchObject({ code: 'PASSENGER_STRANDED', passengerIds: lost });
     });
   test('rabbits-first loaded return rejects without mutation or cost; critical subsets warn correctly', () => {
     const start = replay(alternatives[1].actions.slice(0, 4));

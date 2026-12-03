@@ -1,0 +1,1360 @@
+{
+  "level": "nells-tow",
+  "source": "src/game/rules.ts · legalActions and reduce",
+  "method": "Breadth-first enumeration of all surviving states, all subsets and all legal directions. Time saturates at the final rise. Skiff arrival direction and passenger array order do not affect future legality.",
+  "searches": {
+    "unrestricted": {
+      "shortest": 13,
+      "survivingStates": 210,
+      "winningStates": 1,
+      "actions": [
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "unload",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        }
+      ]
+    },
+    "rabbitsBoardedBeforeFirstAttachment": {
+      "shortest": 14,
+      "survivingStates": 177,
+      "winningStates": 1,
+      "actions": [
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "unload",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        }
+      ]
+    },
+    "securedBeforeAnyBoarding": {
+      "shortest": null,
+      "survivingStates": 59,
+      "winningStates": 0,
+      "actions": []
+    },
+    "fromEarlySecuringAtTurnFour": {
+      "shortest": null,
+      "survivingStates": 8,
+      "winningStates": 0,
+      "actions": []
+    }
+  },
+  "witnesses": {
+    "staged": {
+      "actions": [
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "unload",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "moor-skiff"
+        }
+      ],
+      "steps": [
+        {
+          "turn": 0,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 1,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 2,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 3,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "mooring",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 4,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 5,
+          "tide": 0,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 6,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 7,
+          "tide": 1,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 8,
+          "tide": 1,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 9,
+          "tide": 1,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 10,
+          "tide": 1,
+          "boat": "mooring",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "mooring",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 11,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "mooring"
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 12,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "mooring"
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "playing"
+        },
+        {
+          "turn": 13,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "won"
+        }
+      ]
+    },
+    "rabbitsFirst": {
+      "actions": [
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "unload",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "moor-skiff"
+        }
+      ],
+      "steps": [
+        {
+          "turn": 0,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 1,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 2,
+          "tide": 0,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 3,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 4,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 5,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 6,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 7,
+          "tide": 1,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 8,
+          "tide": 1,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 9,
+          "tide": 1,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 10,
+          "tide": 1,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 11,
+          "tide": 2,
+          "boat": "yard",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 12,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 13,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "playing"
+        },
+        {
+          "turn": 14,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "won"
+        }
+      ]
+    },
+    "recovery": {
+      "actions": [
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "unload",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "moor-skiff"
+        }
+      ],
+      "steps": [
+        {
+          "turn": 0,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 1,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 2,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 3,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 4,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 5,
+          "tide": 0,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 6,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 7,
+          "tide": 1,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 8,
+          "tide": 1,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 9,
+          "tide": 1,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 10,
+          "tide": 1,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 11,
+          "tide": 2,
+          "boat": "yard",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 12,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 13,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "playing"
+        },
+        {
+          "turn": 14,
+          "tide": 2,
+          "boat": "harbor",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [
+            "fern",
+            "oat"
+          ],
+          "status": "won"
+        }
+      ]
+    },
+    "earlyDelivery": {
+      "actions": [
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "take-tow"
+        },
+        {
+          "type": "move",
+          "to": "harbor"
+        },
+        {
+          "type": "moor-skiff"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        }
+      ],
+      "steps": [
+        {
+          "turn": 0,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 1,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 2,
+          "tide": 0,
+          "boat": "yard",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 3,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "attached",
+            "nodeId": "harbor",
+            "arrivalFrom": "yard"
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 4,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 5,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 6,
+          "tide": 0,
+          "boat": "bend",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 7,
+          "tide": 1,
+          "boat": "reeds",
+          "skiff": {
+            "status": "delivered",
+            "nodeId": "harbor",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "loss": {
+            "code": "PASSENGER_STRANDED",
+            "pierId": "reeds-pier",
+            "passengerIds": [
+              "fern",
+              "oat"
+            ]
+          },
+          "status": "lost"
+        }
+      ]
+    },
+    "missedCleat": {
+      "actions": [
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "reeds"
+        },
+        {
+          "type": "board",
+          "passengerIds": [
+            "fern",
+            "oat"
+          ]
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "wait"
+        },
+        {
+          "type": "move",
+          "to": "bend"
+        },
+        {
+          "type": "move",
+          "to": "mooring"
+        },
+        {
+          "type": "move",
+          "to": "yard"
+        },
+        {
+          "type": "wait"
+        }
+      ],
+      "steps": [
+        {
+          "turn": 0,
+          "tide": 0,
+          "boat": "harbor",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 1,
+          "tide": 0,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 2,
+          "tide": 0,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 3,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 4,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 5,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 6,
+          "tide": 0,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 7,
+          "tide": 1,
+          "boat": "reeds",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 8,
+          "tide": 1,
+          "boat": "bend",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 9,
+          "tide": 1,
+          "boat": "mooring",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 10,
+          "tide": 1,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "status": "playing"
+        },
+        {
+          "turn": 11,
+          "tide": 2,
+          "boat": "yard",
+          "skiff": {
+            "status": "moored",
+            "nodeId": "yard",
+            "arrivalFrom": null
+          },
+          "aboard": [
+            "fern",
+            "oat"
+          ],
+          "delivered": [],
+          "loss": {
+            "code": "SKIFF_LINE_FLOODED",
+            "pierId": "yard-pier"
+          },
+          "status": "lost"
+        }
+      ]
+    }
+  }
+}
