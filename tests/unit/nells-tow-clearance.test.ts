@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { Vector3, Mesh } from 'three';
+import { Vector3, Mesh, Scene } from 'three';
+import { initial } from '../../src/game/rules';
 import { nellsTow as level } from '../../src/levels/level';
 import {
   createWorkingSkiff,
@@ -7,6 +8,8 @@ import {
   attachedPose,
   changingLine,
   travelingSkiff,
+  TowSkiff,
+  cleat,
   type SkiffPose,
 } from '../../src/scene/tow-skiff';
 import { ferry } from '../../src/scene/models';
@@ -96,6 +99,67 @@ function check(boat: SkiffPose, skiff: SkiffPose) {
   ];
 }
 const paths = getLevelPaths(level);
+test('the painter stays fast at both ends while turning and its span clears the banks and piles', () => {
+  const hull = ferry(),
+    rig = new TowSkiff(level, new Scene(), hull);
+  const water = 0.36,
+    draftOffset = -0.04,
+    base = initial(level),
+    failures = new Set<string>();
+  const endpoint = (mesh: Mesh, sign: number) => mesh.localToWorld(new Vector3(0, sign * 0.5, 0));
+  for (const edge of level.edges.filter((e) => !e.towBlocked))
+    for (const reverse of [false, true])
+      for (const sign of [-1, 1]) {
+        const from = edge.nodes[+reverse],
+          to = edge.nodes[+!reverse],
+          path = paths.get(edge.id)!;
+        const route = planJourney(path, (sign * Math.PI) / 2, reverse, {
+          fromBerth: (sign * Math.PI) / 2,
+          toBerth: berthHeading(level, to, samplePath(path, path.length, reverse).angle)!,
+        });
+        const before = {
+          ...base,
+          boatNodeId: from,
+          skiff: { status: 'attached' as const, nodeId: from, arrivalFrom: null },
+        };
+        const after = {
+          ...base,
+          boatNodeId: to,
+          skiff: { status: 'attached' as const, nodeId: to, arrivalFrom: from },
+        };
+        for (let i = 0; i <= 100; i++) {
+          const t = i / 100,
+            boat = sampleJourney(route, t);
+          rig.paint(before, after, boat.angle, water, draftOffset, t, route, true);
+          const meshes = rig.rope.children as Mesh[];
+          const stern = new Vector3(0, draftOffset + 0.34, -0.79)
+            .applyAxisAngle(new Vector3(0, 1, 0), boat.angle)
+            .add(boat.position);
+          stern.y += water;
+          const bow = rig.root.localToWorld(new Vector3(0, 0.237, 0.485));
+          if (
+            stern.distanceTo(endpoint(meshes[0], -1)) > 1e-6 ||
+            bow.distanceTo(endpoint(meshes.at(-1)!, 1)) > 1e-6
+          )
+            failures.add(edge.id + ' loose line');
+          for (const mesh of meshes) {
+            const [x, z] = [mesh.position.x, mesh.position.z],
+              r = 0.025;
+            const footprint: P[] = [
+              [x - r, z - r],
+              [x + r, z - r],
+              [x + r, z + r],
+              [x - r, z + r],
+            ];
+            for (const ob of obstacles)
+              if (hit(footprint, ob.poly)) failures.add(edge.id + ' rope on ' + ob.id);
+          }
+        }
+      }
+  expect([...failures]).toEqual([]);
+  expect(cleat(level, 'yard').y).toBeLessThan(water);
+  expect(cleat(level, 'mooring').y).toBeGreaterThan(water);
+});
 test('both working hulls stay apart and clear of banks and dock piles on every permitted approach, including a reverse departure', () => {
   const failures = new Map<string, string>();
   for (const edge of level.edges.filter((e) => !e.towBlocked))
