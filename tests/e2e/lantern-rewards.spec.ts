@@ -225,12 +225,16 @@ test('an accepted v0.1.6 best rises by two, opens Nell’s real letter and survi
   await expect(letter.locator('blockquote')).toContainText('There’s an empty skiff at Driftwood Yard, and the tide is on the turn.');
   await expect(letter.locator('blockquote')).toContainText('I’ve left the towline coiled by the slip.');
   await expect(letter.locator('blockquote')).toContainText('Nell');
-  await expect(page.locator('#dialog-content')).toContainText(/in development/i);
+  await expect(letter.locator('#take-nells-tow')).toBeEnabled();
   await expect(page.locator('#journey-lantern-total')).toContainText(/12\s*(?:\/|of)\s*24/);
   await picture(page, 'nell-letter-open');
   const accepted = await stored(page);
   expect(accepted.journey).toEqual(tenJourney);
   expect(accepted.mastery.results['holding-pier@1']).toEqual(resultFor('holding-pier', 9, 0));
+  await tap(page, 'take-nells-tow');
+  await expect(page.locator('#seascape')).toHaveAttribute('aria-label', /Nell’s tow/i);
+  await turn(page, 0);
+  expect((await stored(page)).journey).toEqual(accepted.journey);
   await openHome(page);
   await log(page, 12);
   const summary = page.locator('#open-nell-letter');
