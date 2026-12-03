@@ -33,7 +33,7 @@ test('built game defaults Tips Off and completes Reef Return after a real loss a
       if (action.type === 'move') {
         await selectRoute(page, action.to);
         await activate(page, 'sail', true);
-      } else if (action.type === 'wait' || action.type === 'open-bridge') {
+      } else if (!('passengerIds' in action)) {
         await activate(page, action.type, true);
         await activate(page, 'commit', true);
       } else await transferStart(page, action);

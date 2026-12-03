@@ -74,7 +74,7 @@ export async function execute(page: Page, level: Level, action: Action, before: 
     if (development) expect(await state(page)).toEqual(before);
     if (previewCapture) await previewCapture();
     await activate(page, 'sail', true);
-  } else if (action.type === 'wait' || action.type === 'open-bridge') {
+  } else if (!('passengerIds' in action)) {
     await activate(page, action.type, true);
     if (development) expect(await state(page)).toEqual(before);
     if (previewCapture) await previewCapture();

@@ -190,7 +190,7 @@ export function rescueCases(id: RepairId) {
                 await shot('sailing-' + expected.turn);
                 sailingShot = true;
               }
-            } else if (action.type === 'wait' || action.type === 'open-bridge') {
+            } else if (!('passengerIds' in action)) {
               await activate(page, action.type, true);
               await activate(page, 'commit', true);
             } else {
