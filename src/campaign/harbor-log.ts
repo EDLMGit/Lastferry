@@ -3,6 +3,11 @@ import { masteryTargets, type MasteryResult, type MasteryStore } from '../game/m
 import { MOSS_ENTRY_TITLE, MOSS_REQUEST } from '../game/moss-request';
 import { controlContent, escapeLabel, portraitSources } from '../ui/cove-ui';
 import { masteryBadgeMarkup } from '../ui/lanterns';
+import lanternIcon from '../../assets/ui/mastery-lantern.svg?raw';
+import {
+  BOW_LANTERN_THRESHOLD, MAX_JOURNEY_LANTERNS, NELL_LETTER_THRESHOLD,
+  journeyLanterns, suggestedLanternRevisit,
+} from './lantern-rewards';
 import { legacyContinuationScene, type JourneyRecord } from './progress';
 import { canRevisit } from './revisit';
 import { storyCoves, storyScenes } from './registry';
@@ -73,6 +78,44 @@ function revisitRow(entry: Level, best: MasteryResult | null) {
   </button>`;
 }
 
+function rewardPages(total: number) {
+  const fitted = total >= BOW_LANTERN_THRESHOLD;
+  const letterEarned = total >= NELL_LETTER_THRESHOLD;
+  const envelope = `<span id="nell-envelope" class="harbor-envelope" data-sealed="${!letterEarned}" aria-hidden="true"></span>`;
+  const goal = fitted ? NELL_LETTER_THRESHOLD : BOW_LANTERN_THRESHOLD;
+  const remaining = goal - total;
+  const fittedText = '<p class="harbor-fitting">Rue’s bow lantern is fitted.</p>';
+  if (letterEarned) {
+    return `<section class="harbor-reward" aria-label="Lantern rewards">
+      <details id="nell-letter">
+        <summary id="open-nell-letter">${envelope}<span class="nell-open-label">Open Nell’s letter</span><span class="nell-close-label">Close Nell’s letter</span></summary>
+        <blockquote><p>Captain,</p><p>There’s an empty skiff at Driftwood Yard, and the tide is on the turn. Could you bring her round? I’ve left the towline coiled by the slip.</p><p>— Nell</p></blockquote>
+        <p class="harbor-letter-note">The towing crossing is in development.</p>
+      </details><div id="harbor-reward-goal">${fittedText}</div></section>`;
+  }
+  const rewardName = fitted ? 'Nell’s letter' : 'Rue’s bow lantern';
+  return `<section class="harbor-reward" aria-label="Lantern rewards">
+    <div class="harbor-reward-preview">
+      ${fitted ? envelope : `<span class="harbor-lamp-symbol" aria-hidden="true">${lanternIcon}</span>`}
+      <div><h3>${rewardName}</h3>
+        <p id="harbor-reward-goal">${total}/${goal} toward ${fitted ? 'the letter' : 'the fitting'} · ${remaining} more ${remaining === 1 ? 'lantern' : 'lanterns'}</p>
+        <progress value="${total}" max="${goal}" aria-hidden="true"></progress></div>
+    </div>
+    ${fitted ? fittedText : `<div class="harbor-sealed-preview">${envelope}<p>Nell’s letter · Sealed until ${NELL_LETTER_THRESHOLD} Journey lanterns</p></div>`}
+  </section>`;
+}
+
+function suggestedRow(suggestion: NonNullable<ReturnType<typeof suggestedLanternRevisit>>) {
+  const { cove, best } = suggestion;
+  const title = cove.id === 'holding-pier' ? 'Holding Pier' : escapeLabel(cove.level.title);
+  return `<section id="harbor-reward-revisit" aria-label="Improve a lantern best">
+    <button class="cove-button cove-button--quiet harbor-suggested-row" id="practice-${cove.id}" data-practice="${cove.id}">
+      <span>Revisit ${title}</span>
+      ${best ? `<span class="mastery-badge" role="img" aria-label="Best · ${best.lanterns} of 3 lanterns">Best ${best.lanterns}/3 lanterns</span>` : masteryBadgeMarkup(null, true)}
+      <span class="harbor-revisit-arrow" aria-hidden="true">→</span>
+    </button></section>`;
+}
+
 export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: string | null) {
   const completed = page.record?.completed ?? [];
   const best = mastery.best('holding-pier');
@@ -95,16 +138,21 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
   </article>` : '';
   const notices = [mastery.issue, issue].filter(Boolean).map(text =>
     `<p class="mastery-notice" role="status">${escapeLabel(text!)}</p>`).join('');
-  const revisits = storyCoves.filter(cove => completed.includes(cove.id));
+  const total = journeyLanterns(mastery);
+  const suggested = suggestedLanternRevisit(mastery, page.record);
+  const revisits = storyCoves.filter(cove => completed.includes(cove.id) && cove.id !== suggested?.cove.id);
   const olderBests = storyCoves.filter(cove => !completed.includes(cove.id)).flatMap(cove => {
     const saved = mastery.best(cove.id);
     return saved ? [`<li data-saved-best="${cove.id}"><span>${escapeLabel(cove.level.title)}</span>${masteryBadgeMarkup(saved)}</li>`] : [];
   });
-  return `<header class="harbor-log-head"><div><h2 id="dialog-title" tabindex="-1">Harbor log</h2><p>${progressText(page.record)}${destination ? ` · Next stop · ${escapeLabel(destination)}` : ''}</p></div>
+  return `<header class="harbor-log-head"><div><h2 id="dialog-title" tabindex="-1">Harbor log</h2><p id="journey-lantern-total">${total}/${MAX_JOURNEY_LANTERNS} Journey lanterns</p></div>
     <button id="journey-title" class="cove-button cove-button--quiet">${controlContent('harbor-home', 'Home')}</button></header>
     ${notices}
+    ${rewardPages(total)}
+    ${suggested ? suggestedRow(suggested) : ''}
+    <p class="harbor-course">${progressText(page.record)}${destination ? ` · Next stop · ${escapeLabel(destination)}` : ''}</p>
     ${lanternPage || requestPage ? `<div class="harbor-pages">${lanternPage}${requestPage}</div>` : '<p class="harbor-empty">Your first page awaits the rescue at Holding Pier.</p>'}
-    ${revisits.length ? `<section class="harbor-practice" aria-label="Rescued Journey coves"><h3>Rescued coves</h3>
+    ${revisits.length ? `<section class="harbor-practice" aria-label="Rescued Journey coves"><h3>${suggested ? 'Other rescued coves' : 'Rescued coves'}</h3>
       <div class="harbor-crossings">${revisits.map(cove => revisitRow(cove.level, mastery.best(cove.id))).join('')}</div></section>` : ''}
     ${standaloneBest ? `<section class="harbor-practice" aria-label="Separate crossing"><h3>Separate crossing</h3>
       <div class="harbor-crossings">${revisitRow(firstCrossing, standaloneBest)}</div></section>` : ''}

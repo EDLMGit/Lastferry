@@ -84,6 +84,111 @@
   font: 14px/1.35 'Segoe UI', sans-serif;
 }
 .harbor-empty { margin: 14px 0; }
+.harbor-reward {
+  margin-top: 12px;
+  padding: 13px 15px 11px;
+  border: 1px solid #718a7a;
+  border-radius: 12px;
+  background: #25494a;
+  color: var(--cove-ivory);
+}
+.harbor-reward-preview, #nell-letter summary, .harbor-sealed-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.harbor-reward-preview > div { flex: 1; min-width: 0; }
+.harbor-reward h3, #nell-letter summary { margin: 0; font: 500 24px/1.12 Georgia, serif; }
+.harbor-reward p, .harbor-course { margin: 4px 0 0; color: var(--cove-secondary); font: 14px/1.35 'Segoe UI', sans-serif; }
+.harbor-reward progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: #466362;
+  color: #edc785;
+}
+.harbor-reward progress::-webkit-progress-bar { background: #466362; }
+.harbor-reward progress::-webkit-progress-value { background: #edc785; }
+.harbor-reward progress::-moz-progress-bar { background: #edc785; }
+.harbor-envelope {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  width: 49px;
+  height: 34px;
+  border: 2px solid #aa8e65;
+  border-radius: 3px;
+  background: #eed8a6;
+  box-shadow: 1px 3px 0 #12383c;
+  transform: rotate(-5deg);
+}
+.harbor-envelope::before {
+  content: '';
+  position: absolute;
+  width: 77%; height: 118%; left: 10%; bottom: 56%;
+  border: solid #ad916a;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  background: #f6e5bb;
+}
+.harbor-envelope::after {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px; left: calc(50% - 4px); top: 43%;
+  border-radius: 50%;
+  background: #985d42;
+}
+.harbor-envelope[data-sealed='false']::after { background: #bb9266; }
+.harbor-lamp-symbol { width: 49px; flex: none; text-align: center; color: #ecc880; }
+.harbor-lamp-symbol svg { display: block; width: 39px; height: 43px; margin: auto; }
+.harbor-lamp-symbol .lantern-glass { fill: #94723d; }
+.harbor-lamp-symbol .lantern-flame { fill: #ffe4a3; }
+.harbor-sealed-preview, .harbor-reward .harbor-fitting {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #54706b;
+}
+.harbor-sealed-preview { gap: 8px; }
+.harbor-sealed-preview p { margin: 0; }
+.harbor-sealed-preview .harbor-envelope { width: 25px; height: 17px; border-width: 1px; }
+.harbor-sealed-preview .harbor-envelope::after { width: 5px; height: 5px; left: calc(50% - 2.5px); }
+#nell-letter summary {
+  min-height: 46px;
+  padding: 4px 3px;
+  color: #ffe1a5;
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+#nell-letter summary::-webkit-details-marker { display: none; }
+#nell-letter summary::after { content: ''; margin-inline: auto 3px; width: 8px; height: 8px; flex: none; border: solid #e8ca90; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#nell-letter[open] summary::after { transform: rotate(225deg); }
+#nell-letter summary:focus-visible { outline: 3px solid var(--cove-focus); outline-offset: 3px; border-radius: 4px; }
+#nell-letter[open] .nell-open-label, #nell-letter:not([open]) .nell-close-label { display: none; }
+#nell-letter blockquote {
+  margin: 10px 0 0; padding: 14px 16px;
+  background: #f0dfbb; color: #29433f;
+  border: 1px solid #bca47d; border-radius: 3px 3px 10px 3px;
+}
+#nell-letter blockquote p { margin: 0; color: inherit; font: 17px/1.45 Georgia, serif; }
+#nell-letter blockquote p + p { margin-top: 8px; }
+#nell-letter .harbor-letter-note { margin-top: 8px; }
+#harbor-reward-revisit { margin-top: 8px; }
+#app #harbor-reward-revisit .harbor-suggested-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%; gap: 1px 12px; padding: 8px 14px; border-radius: 9px;
+  justify-items: start; text-align: left; scroll-margin-block: 84px 6px;
+}
+.harbor-suggested-row .mastery-badge { grid-row: 2; margin: 0; }
+.harbor-revisit-arrow { grid-column: 2; grid-row: 1 / 3; align-self: center; color: #f1cf91; }
+.harbor-course { margin-top: 15px; }
 .harbor-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .harbor-entry {
   display: flex;
