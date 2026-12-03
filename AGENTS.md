@@ -2,7 +2,7 @@
 
 ## Objective
 
-**Active prototype task — [NELL_TOW_01](NEXT_TASK_NELL_TOW.md).** Turn the twelve-lantern letter into a playable optional tow. Prove a useful temporary mooring choice, show both vessels moving through the cove, and return the captain to their saved Journey after accepting Nell’s keepsake.
+**Active prototype task — [NELL_SKIFF_REPAIR_01](NEXT_TASK_NELL_SKIFF_REPAIR.md).** Give Nell’s working skiff a clearly dry interior, readable buoyancy and convincing tow/mooring movement at the normal phone camera. The owner’s visual feedback is recorded in the [director review](reviews/nells-tow/DIRECTOR_REVIEW.md). Local Codex implements this focused presentation repair; the broader reward direction favors visible refits to the captain’s own ferry.
 
 The [lantern reward prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) has its own captain saves. The [v0.1.6 phone playtest](https://last-ferry-playtest.abumech.chatgpt.site/) remains available for current feedback. [Accepted reward slice](reviews/lantern-rewards/DIRECTOR_REVIEW.md) · [Prototype release](reviews/lantern-rewards/release.json).
 
