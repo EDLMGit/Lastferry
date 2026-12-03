@@ -7,7 +7,7 @@
 | Crossing | Recording | What to look for |
 | --- | --- | --- |
 | Rue’s bow lantern | [Accept Moss’s invitation and sail](play/780x320-fitted-sail.mp4) · [Compare the two bows](play/bow-detail.jpg) | The first Holding Pier rescue earns 3/3. Accept the invitation and watch the port bow beside Moss as the ferry leaves Stone Pier. The lamp moves with the hull. |
-| Nell’s letter | [Final delivery, improved score and open letter](play/ten-to-twelve-letter.mp4) · [Read the full page](play/nell-letter-open.jpg) | The Harbor log began at [10/24 with Holding Pier at 1/3](play/ten-sealed.jpg). A nine-action revisit earns 3/3. **Keep & open Nell’s letter** accepts the two additional lanterns and opens the letter at 12/24. |
+| Nell’s letter | [From the sealed letter to the open page](nell-revisit.mp4) · [Read the full page](play/nell-letter-open.jpg) | The clip opens with a still of the captain’s [10/24 Harbor log and 1/3 best](play/ten-sealed.jpg), then cuts to the [uninterrupted final delivery](play/ten-to-twelve-letter.mp4). **Keep & open Nell’s letter** accepts the two additional lanterns and opens the letter at 12/24. |
 
 [Portrait and landscape comparisons, saved records and repeatable playthrough](play/README.md) · [Loaded six-space ferry](ferry-models.md)
 
