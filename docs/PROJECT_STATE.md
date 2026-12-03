@@ -1,5 +1,9 @@
 # Last Ferry — Project state
 
+## Lantern rewards · browser prototype
+
+The captain’s accepted personal bests now decide when Rue’s fitting appears and when Nell’s letter can be read. The Harbor log can send the captain back to an earned cove to improve a result without moving the Journey checkpoint. The empty-skiff tow remains in development. There is no playable tow or Harbor Lights capstone in this build. [Separate browser prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Verification and footage](../reviews/lantern-rewards/REVIEW.md)
+
 ## Moss’s invitation · v0.1.6
 
 The Holding Pier arrival groups Moss’s own words, the optional replay and the page it earns. Both the first keepsake and the ordinary homecoming offer the choice. Scored cards show the current trip’s lanterns beside the artwork, including on Moss’s earned page. A captain who continues directly can take the request from the Harbor log later. Game direction will review the private Android and phone-browser builds before release preparation. [Commission](../NEXT_TASK_MOSS_INVITATION.md) · [Playthrough and upgrade evidence](../reviews/moss-invitation/REVIEW.md)

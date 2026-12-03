@@ -1,4 +1,8 @@
-# Last Ferry · Moss’s invitation v0.1.6
+# Last Ferry · Lantern rewards browser prototype
+
+The production browser build on `lantern-rewards-prototype` fits Rue’s bow lantern at three accepted Journey lanterns and opens Nell’s letter at twelve. The Harbor log recommends a rescue the captain has already earned and can improve. The next Android update remains on its separate release branch. [Play the prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Recordings, checks and build](reviews/lantern-rewards/REVIEW.md)
+
+## Moss’s invitation v0.1.6
 
 Moss now tells the captain what to do on the optional Holding Pier replay and names the reward before they choose. His illustrated page shows the current trip’s lantern count. **Continue to Bellwater** leads into *Another bell*. A captain who takes the direct route can find the same wish in the Harbor log. [Phone build, recorded trip and verification](reviews/moss-invitation/REVIEW.md)
 

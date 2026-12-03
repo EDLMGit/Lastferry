@@ -1,5 +1,11 @@
 # Last Ferry — The Long Tide
 
+## Lantern rewards browser prototype
+
+[Play the separate private build](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Watch the two unlocks](reviews/lantern-rewards/REVIEW.md) · [Download the browser build](reviews/lantern-rewards/last-ferry-lantern-rewards-web.zip)
+
+Earn three Journey lanterns to take Rue’s brass bow light on your next trip. At twelve, Nell has a letter for you in the Harbor log. This prototype has its own browser saves. The regular feedback game and the Android release rehearsal remain on their existing builds.
+
 [Play locally](http://127.0.0.1:5421/) · [Install Android v0.1.6 over v0.1.5](reviews/moss-invitation/android-INSTALL.md) · [Watch Moss’s invitation and earned page](reviews/moss-invitation/REVIEW.md)
 
 At Holding Pier, Moss asks you to leave him at Stone Pier, take Pip and Rue home, then come back for him. You can play his crossing for an illustrated Harbor log page or continue to Bellwater and take his request from the log later. Each scored arrival shows the lanterns earned on that trip. Open **Details** to see your best accepted rescue.
