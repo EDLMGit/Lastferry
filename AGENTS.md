@@ -2,11 +2,11 @@
 
 ## Objective
 
-**Active prototype task — [LANTERN_REWARDS_01](NEXT_TASK_LANTERN_REWARDS.md).** Fit Rue’s brass bow lantern at three Journey lanterns. Give captains a next goal and a readable letter from Nell at twelve. Use the existing accepted bests to award progress to new and returning players.
+**Active prototype task — [NELL_TOW_01](NEXT_TASK_NELL_TOW.md).** Turn the twelve-lantern letter into a playable optional tow. Prove a useful temporary mooring choice, show both vessels moving through the cove, and return the captain to their saved Journey after accepting Nell’s keepsake.
 
-The [private phone playtest](https://last-ferry-playtest.abumech.chatgpt.site/) serves **version 31**, the game shipped with Android v0.1.6 from `86a4e7b7c2b993630444c696068c1789f13a582d`. All 13 deployed game files match the Android receipt. [Publication record](reviews/moss-invitation/deployment-confirmation.json) · [Phone review](reviews/moss-invitation/android-REVIEW.md).
+The [lantern reward prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) has its own captain saves. The [v0.1.6 phone playtest](https://last-ferry-playtest.abumech.chatgpt.site/) remains available for current feedback. [Accepted reward slice](reviews/lantern-rewards/DIRECTOR_REVIEW.md) · [Prototype release](reviews/lantern-rewards/release.json).
 
-Local Codex develops this parallel gameplay prototype on `lantern-rewards-prototype`, in a separate worktree. Its draft PR targets `m1-first-crossing`. The release rehearsal continues under its own brief on `m1-first-crossing` and draft PR #1. The owner controls Play Console and the release decision.
+Local Codex develops this gameplay prototype on `lantern-rewards-prototype` and hands it off through draft PR #2 targeting `m1-first-crossing`. Game direction reviews the playable choice and reward. The local Android release rehearsal has its separate evidence on draft PR #1. The owner controls Play Console and the release decision.
 
 ## Read and preserve the project decisions
 
