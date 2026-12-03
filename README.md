@@ -1,5 +1,11 @@
 # Last Ferry — The Long Tide
 
+## Nell’s tow · browser prototype
+
+[Play the private prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Watch the tow and saved Journey return](reviews/nells-tow/REVIEW.md) · [Download the browser build](reviews/nells-tow/last-ferry-nells-tow-web.zip)
+
+At twelve Journey lanterns, open Nell’s letter in the Harbor log to take her job. Stage the skiff at a dry mooring or collect Fern and Oat first. Returning both the rabbits and the skiff earns an illustrated page.
+
 ## Lantern rewards browser prototype
 
 [Play the separate private build](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Watch the two unlocks](reviews/lantern-rewards/REVIEW.md) · [Download the browser build](reviews/lantern-rewards/last-ferry-lantern-rewards-web.zip)

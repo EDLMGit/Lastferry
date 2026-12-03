@@ -1,5 +1,9 @@
 # Last Ferry · Lantern rewards browser prototype
 
+## Nell’s tow
+
+Nell’s letter now opens a playable Driftwood job at twelve lanterns. The production rules confirm a 13-action staged win, a 14-action rabbits-first win and a recoverable early attachment. Accepting the unscored crossing keeps Nell’s illustrated page and returns the captain to the saved Journey. [Build, route witnesses and phone footage](reviews/nells-tow/REVIEW.md)
+
 The production browser build on `lantern-rewards-prototype` fits Rue’s bow lantern at three accepted Journey lanterns and opens Nell’s letter at twelve. The Harbor log recommends a rescue the captain has already earned and can improve. The next Android update remains on its separate release branch. [Play the prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Recordings, checks and build](reviews/lantern-rewards/REVIEW.md)
 
 ## Moss’s invitation v0.1.6

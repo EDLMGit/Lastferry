@@ -1,5 +1,9 @@
 # Last Ferry — Project state
 
+## Nell’s tow · separate browser prototype
+
+The twelve-lantern invitation now opens an optional job at Driftwood Yard. The captain can put the skiff down, rescue Fern and Oat, then bring all three home. The illustrated keepsake joins Rue and Moss in the existing Harbor log. The core Journey and Android rehearsal are unchanged. [Playable handoff and evidence](../reviews/nells-tow/REVIEW.md)
+
 ## Lantern rewards · browser prototype
 
 The captain’s accepted personal bests now decide when Rue’s fitting appears and when Nell’s letter can be read. The Harbor log can send the captain back to an earned cove to improve a result without moving the Journey checkpoint. The empty-skiff tow remains in development. There is no playable tow or Harbor Lights capstone in this build. [Separate browser prototype](https://last-ferry-lantern-rewards.abumech.chatgpt.site/) · [Verification and footage](../reviews/lantern-rewards/REVIEW.md)
