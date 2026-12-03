@@ -1954,12 +1954,37 @@ export function createCoveStoryPainter(canvas: HTMLCanvasElement) {
   }
   return {
     durations,
-    drawHarborMemory(memory: 'lantern' | 'moss') {
+    drawHarborMemory(memory: 'lantern' | 'moss' | 'nell') {
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       backdrop(5, 1);
       tower(W * 0.87, H * 0.53, 0.51);
       foregroundWater(H * 0.65, 5, { x: W * 0.87, strength: 0.55 });
-      if (memory === 'moss') {
+      if (memory === 'nell') {
+        ctx.save();
+        ctx.scale(W / 440, H / 210);
+        // Looking back toward the lighthouse from the water, with the skiff secured at Nell's feet.
+        path('M-12 124 Q45 115 108 124 L190 145 L176 157 L-12 147 Z', '#816849');
+        for (let i=0;i<8;i++) {
+          const x=-19+i*25;
+          path(`M${x} 122 l22 1 43 23 -24 -2 Z`, i%2?'#c3a16f':'#d5b583');
+        }
+        for (const [x,y] of [[48,146],[158,151]]) {
+          path(`M${x-4} ${y-8} l8 0 -1 28 -6 -1 Z`, '#715a40');
+          ellipse(x,y-8,4,2,'#d7c294');
+        }
+        launchBeaver(103,131,.85,.85,.9);
+        ellipse(281,176,77,8,'#659997');
+        path('M202 158 Q228 157 254 143 Q291 143 363 153 Q353 176 305 181 Q242 184 207 171 Z','#356867');
+        path('M202 157 Q254 132 301 144 L365 152 Q342 166 293 171 Q242 176 202 161 Z','#f0cd8b');
+        path('M211 157 Q253 140 300 148 L350 153 Q331 163 291 166 Q238 171 211 157 Z','#7a5a41');
+        path('M224 159 Q261 147 287 151 L329 156 Q289 171 239 164 Z','#b18458');
+        path('M247 146 l9 -1 9 21 -10 1 Z M297 146 l9 1 7 15 -10 2 Z','#e0bb7e');
+        path('M210 169 Q259 183 309 175 Q336 171 354 160',null,'#94b6a2',2);
+        path('M157 144 Q176 168 208 158',null,'#644e36',3.6);
+        path('M157 144 Q176 168 208 158',null,'#f1d59b',1.8);
+        ellipse(157,143,4,3,'#96734c');
+        ctx.restore();
+      } else if (memory === 'moss') {
         boat(W * 0.49, H * 0.70, 1.45, 5, 1);
       } else {
         shore(W * 0.47, H * 0.73, W * 0.93);

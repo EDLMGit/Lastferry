@@ -294,3 +294,7 @@ The gallery renders the actual production endpoint and caption alongside the eig
 ## Harbor log
 
 Rue’s Lantern and Moss’s Own Crossing are two still compositions in the existing `story.illustrations` family. The first places the original story rabbits, sheep and lantern together on high ground. The second uses the same Moss, yellow ferry, water and lighthouse as the opening scene. The editable compositions live in `src/campaign/story-painter.ts`. Home, the Harbor log, the arrival card and the asset gallery draw the stills locally. The unfulfilled request reuses Moss’s existing wool-sheep choice portrait.
+
+## Nell’s tow
+
+The `model.working-skiff` family is original procedural geometry in `src/scene/tow-skiff.ts`. The hull has an open interior, clinker planks, raised gunwales, paired thwarts, two oars and a painter eye. Its rope, cleats and short wake are constructed locally with the existing scene materials. The asset gallery includes the production model. Nell’s moored skiff painting extends the existing `story.illustrations` family using the Canvas2D lighthouse, harbor water and beaver. [Model, provenance and clearance](../reviews/nells-tow/skiff.md)

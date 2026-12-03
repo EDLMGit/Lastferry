@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { animal, ferry, fitBowLantern } from '../scene/models';
+import { createWorkingSkiff } from '../scene/tow-skiff';
 import { holdingPier, orchardLanding, passengerName, ternhaven, twoShelters, wideBerth } from '../levels/level';
 import { deckSeat, ferryProfile, passengerScale } from '../scene/ferry-profile';
 import { passengerModelVariant, resolvePassengerAppearance } from '../game/passenger-appearance';
@@ -28,7 +29,7 @@ import type { PortraitKey } from '../game/passenger-appearance';
 import { storyScenes } from '../campaign/registry';
 import { checkpointCopy } from '../campaign/progress';
 import { createCoveStoryPainter } from '../campaign/story-painter';
-import { lanternIllustrationMarkup, mossIllustrationMarkup, paintHarborPictures } from '../campaign/harbor-log';
+import { lanternIllustrationMarkup, mossIllustrationMarkup, nellIllustrationMarkup, paintHarborPictures } from '../campaign/harbor-log';
 import { MOSS_ENTRY_TITLE } from '../game/moss-request';
 import { lanterns, masteryBadgeMarkup, masteryCriteriaMarkup, masteryResultMarkup } from '../ui/lanterns';
 import { arrivalMarkup } from '../ui/arrival';
@@ -227,7 +228,8 @@ const storyPainters = new Map<HTMLCanvasElement, ReturnType<typeof createCoveSto
 const memories = document.createElement('div');
 memories.className = 'story-specimens';
 memories.innerHTML = `<figure>${lanternIllustrationMarkup()}<figcaption>Rue’s Lantern</figcaption></figure>
-  <figure>${mossIllustrationMarkup()}<figcaption>${MOSS_ENTRY_TITLE}</figcaption></figure>`;
+  <figure>${mossIllustrationMarkup()}<figcaption>${MOSS_ENTRY_TITLE}</figcaption></figure>
+  <figure>${nellIllustrationMarkup()}<figcaption>Nell’s tow</figcaption></figure>`;
 root.querySelector('.story-specimens')!.after(memories);
 paintHarborPictures(memories);
 const storyResize = new ResizeObserver((entries) => {
@@ -315,6 +317,29 @@ const driftwoodLink = document.createElement('section');
 driftwoodLink.id = 'driftwood-yard';
 driftwoodLink.innerHTML = `<h2>Driftwood Yard · authored environment and illustrated connection</h2><p><a href="/?cove=driftwood-yard">Play the actual timber-yard cove</a> · <a href="/">Open the journey for the earned Nell lantern scene</a></p>`;
 document.querySelector('main')!.append(driftwoodLink);
+
+const towSection = document.createElement('section');
+towSection.id = 'nells-working-skiff';
+towSection.innerHTML = '<h2>Nell’s working skiff</h2><p>The empty lapstrake tender has a raised stem, two timber thwarts and an eye for the painter. The ferryman takes it in tow at Driftwood Yard.</p><canvas aria-label="Nell’s empty green working skiff" style="width:100%;height:220px;display:block"></canvas>';
+document.querySelector('main')!.append(towSection);
+const towCanvas = towSection.querySelector('canvas')!;
+const towRenderer = new T.WebGLRenderer({canvas:towCanvas, antialias:true});
+towRenderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+const towScene = new T.Scene();
+towScene.background = new T.Color('#245f70');
+towScene.add(new T.HemisphereLight('#fff1dc','#7c928d',2.2),createWorkingSkiff());
+const towSun = new T.DirectionalLight('#ffe3b6',2.5);
+towSun.position.set(-4,7,5);towScene.add(towSun);
+const towCamera = new T.OrthographicCamera(-1,1,.65,-.65,.1,20);
+towCamera.position.set(1.0,1.3,1.2);towCamera.lookAt(0,.01,0);
+const towResize = new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect;if(!width||!height)return;
+  const halfWidth=.68*width/height;
+  towCamera.left=-halfWidth;towCamera.right=halfWidth;towCamera.updateProjectionMatrix();
+  towRenderer.setSize(width,height,false);towRenderer.render(towScene,towCamera);
+});
+towResize.observe(towCanvas);
+window.addEventListener('pagehide',()=>{towResize.disconnect();towRenderer.dispose();},{once:true});
 
 const wideSection = document.createElement('section');
 wideSection.id = 'wide-ferry';

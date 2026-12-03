@@ -438,6 +438,59 @@
       }
     },
     {
+      "id": "model.working-skiff",
+      "name": "Nell’s empty working skiff",
+      "kind": "procedural-model",
+      "status": "integrated",
+      "meaning": "The independent empty tow transported to Harbor in Nell’s optional job.",
+      "sources": [
+        {
+          "path": "src/scene/tow-skiff.ts",
+          "symbol": "createWorkingSkiff, TowSkiff and the berth and travel poses"
+        }
+      ],
+      "variants": [
+        "moored at a landing",
+        "in tow astern",
+        "secured at Harbor"
+      ],
+      "visualSignature": "Sea-green clinker planks, rising cream gunwales, open cockpit, two timber thwarts and a short golden painter.",
+      "reuseAndOwnership": "TowSkiff attaches local meshes to the cove scene and a stern bitt to the four-space ferry.",
+      "behaviorToPreserve": "The empty tender remains on water, turns along the ferry’s previous path, and has its own berth. Its towline stays attached at each end.",
+      "provenance": "original-project-code",
+      "acceptance": {
+        "state": "implemented-awaiting-player-review"
+      },
+      "evidence": [
+        {
+          "path": "tests/unit/nells-tow-clearance.test.ts",
+          "role": "Both hulls and all legal directions; holding and releasing the tow"
+        },
+        {
+          "path": "reviews/nells-tow/skiff.md",
+          "role": "Production model and illustrated reward review"
+        }
+      ],
+      "consumers": [
+        "World in the optional nells-tow cove",
+        "asset-gallery.html"
+      ],
+      "gallery": {
+        "section": "nells-working-skiff",
+        "preview": "The actual empty skiff at rest, viewed from the bow quarter."
+      },
+      "typeSpecific": {
+        "factory/source symbol": "createWorkingSkiff()",
+        "semantic unit/axis/pivot convention or authoritative source": "World meters, Y up, bow along local +Z, pivot at the waterplane.",
+        "named attachment points when relevant": "Bow painter eye and ferry stern bitt; dock cleat in world coordinates.",
+        "material references": "Runtime shared matte wood, painted strakes and pale timber trim.",
+        "actual variant parameters": "One empty hull, moored/attached/delivered poses.",
+        "consumers and scale/placement owner": "World owns the hull, ropes, wake and transforms for Nell’s job.",
+        "pick/framing role": "Normal cove framing includes the ferry and tow; existing waypoint controls are unchanged.",
+        "disposal owner": "World.dispose walks and releases scene geometries and materials."
+      }
+    },
+    {
       "id": "model.rabbit",
       "name": "Rabbit passenger family",
       "kind": "procedural-model",
@@ -6358,7 +6411,7 @@
       "sources": [
         {
           "path": "src/campaign/story-painter.ts",
-          "symbol": "createCoveStoryPainter, its fifteen finite illustrated shots and two Harbor log keepsakes"
+          "symbol": "createCoveStoryPainter, its fifteen finite illustrated shots and three Harbor log keepsakes"
         },
         {
           "path": "LAST_FERRY_STORY_PRODUCTION_PACKAGE/reference/scene-painter.js",
@@ -6405,7 +6458,8 @@
         "last-lights",
         "far-shore",
         "last-ferry",
-        "supper"
+        "supper",
+        "Nell’s tow • still of the secured green skiff and its beaver owner beside the lighthouse pier"
       ],
       "visualSignature": "Soft teal water, dusk lavender/peach, tan Rue left and cream Pip right, woolly Moss, yellow ferry/red cabin and restrained warm lantern/lighthouse light. Three approved opening compositions plus one new protected-Harbor picture. Driftwood adds warm brown Nell, broad flat tail, timber rail and a visibly lifted lantern. Launch shows the full wider yellow hull/red cabin, safe Nell releasing a mooring and two safe helpers, then glide and settle. The repaired launch uses common quay/waterline/boat/feet anchors, supported landing, visible Nell/cabin separation and the compact larger ferry silhouette. Harbor now groups the empty ferry, high stone landing, Rue’s placed lantern, Pip and Moss inside one coherently scaled foreground box, with authored portrait/short-landscape arrangements and independently extended background. Among the reeds frames the two brown beavers on the small ferry and Mica on her reed landing. Lights beyond the reef groups the larger occupied deck with two separate rabbit landings and their answering lights. Orchard groups the empty prepared ferry beside Pomme and tan Medlar at Spring Steps, with chestnut Orin across the open reach at a supported orchard landing. His short antlers, cream muzzle, spotted coat and raised forehoof share the accepted character identity; a low fruit tree frames the shore. Ternhaven frames the full ferry at a freestanding buoy across open water from Willow and her reeds. The returning orchard is partly underwater. The last lights and supper share the tablecloth, bell, sea and light, with an empty chair facing the moored ferry.",
       "reuseAndOwnership": "One current Canvas2D surface in the story view; painter receives illustration/time and bounded DPR1–2. Shared paths/characters/shore/light helpers are reused across fifteen variants. It owns no frame loop, puzzle state, audio or progress. Driftwood uses the same painter and player; accepted opening art remains unchanged; Harbor now uses a bounded original composition. Launch reuses the same finite painter/player/audio owners.",
@@ -6493,6 +6547,10 @@
         {
           "path": "reviews/journey-home/REVIEW.md",
           "role": "Private twelve-cove Journey, two milestone scenes, supper, credits and original-save continuation."
+        },
+        {
+          "path": "reviews/nells-tow/skiff.md",
+          "role": "Skiff construction, actual path checks and Nell’s still"
         }
       ],
       "consumers": [

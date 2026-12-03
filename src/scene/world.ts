@@ -25,6 +25,7 @@ import {
   shelterShoreSeat,
 } from './two-shelters-seating';
 import { PresentationPoses } from './poses';
+import { TowSkiff } from './tow-skiff';
 import {
   clampViewFocus,
   overviewScale,
@@ -98,6 +99,7 @@ export class World {
   boatRoot = new T.Group();
   profile: FerryProfile;
   hull: T.Group;
+  towSkiff: TowSkiff | null = null;
   gangway: T.Group | null = null;
   swingBridge: ReturnType<typeof createSwingBridge> | null = null;
   animals = new Map<string, T.Group>();
@@ -399,6 +401,7 @@ export class World {
     this.scene.add(this.forecast);
     this.boatRoot.add(this.hull);
     this.scene.add(this.boatRoot);
+    if (level.tow) this.towSkiff = new TowSkiff(level, this.scene, this.hull);
     if (this.profile.id === 'six-space') {
       this.gangway = new T.Group();
       this.scene.add(this.gangway);
@@ -1099,7 +1102,7 @@ export class World {
     if (cached) return cached;
     const node = this.level.nodes.find((entry) => entry.id === id)!;
     const [x, z] = node.positionXZ;
-    const envelope = this.ferryEnvelope;
+    const envelope = this.towSkiff ? { ...this.ferryEnvelope, radius: 2.37 } : this.ferryEnvelope;
     const boat = this.projectedStoryBounds(new T.Box3(
       new T.Vector3(x - envelope.radius, envelope.bottom, z - envelope.radius),
       new T.Vector3(x + envelope.radius, envelope.top, z + envelope.radius),
@@ -1674,6 +1677,7 @@ export class World {
     this.boatRoot.position.copy(V(n.positionXZ, s.tideLevel * 0.18));
     this.boatRoot.rotation.y = this.poses.heading;
     this.hull.position.y = this.draftY(s);
+    this.towSkiff?.paint(s, s, this.poses.heading, this.water.position.y, this.hull.position.y);
     if (this.level.id === 'two-shelters')
       for (const [id, anchor] of this.passengerAnchors)
         anchor.position.copy(shelterDeckSeat(this.level, id, s.aboard));
@@ -1892,6 +1896,8 @@ export class World {
       }
       this.boatRoot.position.y = this.water.position.y;
       this.hull.position.y = T.MathUtils.lerp(tr.fromHullY, this.draftY(tr.after), tideProgress);
+      this.towSkiff?.paint(tr.before, tr.after, this.boatRoot.rotation.y, this.water.position.y,
+        this.hull.position.y, this.reduced ? 1 : t, tr.journey, !!tr.path && !this.reduced);
       const shelterProgress = Math.min(1, t / (tr.after.status === 'won' ? 0.72 : 1));
       if (this.level.id === 'two-shelters')
         for (const [id, anchor] of this.passengerAnchors)
@@ -2026,6 +2032,9 @@ export class World {
     } else {
       this.hull.position.y =
         this.draftY(this.state) + (this.reduced ? 0 : Math.sin(time * 0.0018) * 0.012);
+      // The painter's stern end follows the gentle bob of the actual bitt.
+      if (this.state.skiff?.status === 'attached')
+        this.towSkiff?.paint(this.state, this.state, this.poses.heading, this.water.position.y, this.hull.position.y);
     }
     this.updateHomecoming(time);
     this.shores.update(this.water.position.y);

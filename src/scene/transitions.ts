@@ -31,6 +31,8 @@ export function transitionPlan(
       ? Math.min(timing.maximum, Math.max(timing.minimum, timing.base + timing.perUnit * length))
       : action.type === 'open-bridge'
         ? 1400
+      : action.type === 'take-tow' || action.type === 'moor-skiff'
+        ? 1100
       : action.type === 'unload' && won
         ? 900
         : 520;
