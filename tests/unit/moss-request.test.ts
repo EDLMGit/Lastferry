@@ -78,6 +78,23 @@ function memory() {
 }
 
 describe('Harbor keepsakes and the detour checkpoint', () => {
+  test('accepting Nell’s tow upgrades a two-page captain once and merges all three keepsakes', () => {
+    const storage = memory();
+    const old = JSON.stringify({ version: 1, entries: ['rue-lantern', 'moss-own-crossing'] });
+    storage.values.set(HARBOR_LOG_KEY, old);
+    const captain = new HarborEntryStore(() => storage);
+    captain.refresh();
+    expect(storage.values.get(HARBOR_LOG_KEY)).toBe(old);
+    expect([captain.holdingRescued, captain.mossEarned, captain.nellEarned]).toEqual([true, true, false]);
+    captain.keep('nells-tow');
+    captain.keep('nells-tow');
+    expect(JSON.parse(storage.values.get(HARBOR_LOG_KEY)!)).toEqual({
+      version: 2, entries: ['moss-own-crossing', 'nells-tow', 'rue-lantern'],
+    });
+    expect(storage.writes).toEqual([HARBOR_LOG_KEY]);
+    const loaded = new HarborEntryStore(() => storage);
+    expect([loaded.holdingRescued, loaded.mossEarned, loaded.nellEarned]).toEqual([true, true, true]);
+  });
   test('separate stores merge the two entries, recognize repeats, and preserve both across relaunch', () => {
     const storage = memory();
     const a = new HarborEntryStore(() => storage), b = new HarborEntryStore(() => storage);

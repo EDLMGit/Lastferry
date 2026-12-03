@@ -7,7 +7,7 @@ import { resolvePassengerAppearance } from '../game/passenger-appearance';
 import { arrivalFigureSources, controlContent, escapeLabel, iconMarkup, portraitSources } from './cove-ui';
 import { arrivalLanternsMarkup } from './lanterns';
 import { MOSS_ENTRY_TITLE, MOSS_REQUEST } from '../game/moss-request';
-import { lanternIllustrationMarkup, mossIllustrationMarkup } from '../campaign/harbor-log';
+import { lanternIllustrationMarkup, mossIllustrationMarkup, nellIllustrationMarkup } from '../campaign/harbor-log';
 import { BOW_LANTERN_THRESHOLD, MAX_JOURNEY_LANTERNS, NELL_LETTER_THRESHOLD, type previewJourneyLanterns } from '../campaign/lantern-rewards';
 import './arrival.css';
 
@@ -22,7 +22,7 @@ export type ArrivalOptions = {
   policy?: string;
   notice?: string;
   offerRequest?: boolean;
-  keepsake?: 'rue' | 'moss';
+  keepsake?: 'rue' | 'moss' | 'nell';
   requestMissed?: boolean;
 };
 
@@ -95,8 +95,8 @@ export function arrivalMarkup(options: ArrivalOptions) {
   const { level, state, result, forward, notice, keepsake, offerRequest, requestMissed } = options;
   const cast = rescuedCast(level, state);
   if (!cast.length || cast.length !== level.objective.requiredPassengerIds.length) return '';
-  const title = keepsake === 'rue' ? 'Rue’s Lantern' : keepsake === 'moss' ? MOSS_ENTRY_TITLE : 'Everyone home.';
-  const art = keepsake === 'moss' ? mossIllustrationMarkup() : keepsake === 'rue' ? lanternIllustrationMarkup() : '';
+  const title = keepsake === 'nell' ? 'Nell’s tow' : keepsake === 'rue' ? 'Rue’s Lantern' : keepsake === 'moss' ? MOSS_ENTRY_TITLE : 'Everyone home.';
+  const art = keepsake === 'nell' ? nellIllustrationMarkup() : keepsake === 'moss' ? mossIllustrationMarkup() : keepsake === 'rue' ? lanternIllustrationMarkup() : '';
   const letter = options.reward && options.reward.total < NELL_LETTER_THRESHOLD && options.reward.after >= NELL_LETTER_THRESHOLD;
   return `<section id="arrival-content" class="arrival-content${keepsake ? ' arrival-with-keepsake' : ''}${offerRequest ? ' arrival-has-invitation' : ''}" data-keepsake="${keepsake ?? ''}" data-cast-size="${cast.length}" aria-labelledby="dialog-title">
     <button id="cancel" class="arrival-close cove-button cove-button--quiet cove-button--icon" aria-label="Close arrival">${controlContent('close', 'Close arrival')}</button>
@@ -104,6 +104,7 @@ export function arrivalMarkup(options: ArrivalOptions) {
     <div class="arrival-overview">
       ${!keepsake && result ? arrivalLanternsMarkup(result) : ''}
       <header class="arrival-heading"><h2 id="dialog-title">${title}</h2>${keepsake ? '' : `<p>${escapeLabel(level.title)}</p>`}</header>
+      ${keepsake === 'nell' ? '<p class="nell-arrival-line">Fern and Oat are home. Nell takes the line.</p>' : ''}
       ${keepsake && result ? arrivalLanternsMarkup(result) : ''}
     </div>
     <div class="arrival-actions"><button id="${escapeLabel(forward.id)}" class="cove-button cove-button--warm">${controlContent(null, forward.label)}${iconMarkup('next-cove')}</button>

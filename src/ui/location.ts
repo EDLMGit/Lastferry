@@ -17,7 +17,7 @@ export type LocationFacts = {
   home: boolean;
   current: boolean;
   relation: 'current' | 'adjacent' | 'remote';
-  status: 'current' | 'safe' | 'too-shallow' | 'against-current' | 'bridge-closed' | 'loss' | 'remote';
+  status: 'current' | 'safe' | 'too-shallow' | 'tow-blocked' | 'against-current' | 'bridge-closed' | 'loss' | 'remote';
   pierId: string | null;
   flooded: boolean;
   waiting: string[];
@@ -95,7 +95,8 @@ export function locationFacts(s: State, nodeId: string, l: Level, tips = true): 
       : !edge
         ? 'remote'
         : !canSail && (s.status === 'playing' || passageError(s, nodeId, l))
-          ? edge.id === l.bridge?.edgeId && !s.bridgeOpen ? 'bridge-closed'
+          ? edge.towBlocked && s.skiff?.status === 'attached' ? 'tow-blocked'
+            : edge.id === l.bridge?.edgeId && !s.bridgeOpen ? 'bridge-closed'
             : flow && flow.from !== s.boatNodeId ? 'against-current' : 'too-shallow'
           : wouldLose
             ? 'loss'

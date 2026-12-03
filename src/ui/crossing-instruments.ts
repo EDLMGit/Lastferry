@@ -6,6 +6,7 @@ import { escapeLabel, iconMarkup, portraitSources } from './cove-ui';
 import { depthMark, depthReading } from './depth-reading';
 import { passengerList } from './presentation';
 import { waterlineMark } from './tide-mark';
+import { skiffStatus, towMark } from './tow';
 
 function crewCaption(ids: string[], level: Level, place: string) {
   if (!ids.length) return '';
@@ -37,7 +38,7 @@ export function ferryInstrument(state: State, level: Level) {
   const total = level.objective.requiredPassengerIds.length;
   const rescued = state.delivered.filter(id => level.objective.requiredPassengerIds.includes(id)).length;
   const crew = state.aboard.length ? passengerList(state.aboard, level) + ' aboard' : 'Nobody aboard';
-  const goal = `Bring everyone to ${destination}`;
+  const goal = state.skiff ? `Bring ${passengerList(level.objective.requiredPassengerIds, level)} and the skiff to ${destination}. ${skiffStatus(state, level)}` : `Bring everyone to ${destination}`;
   const spaceReading = `${load} of ${capacity} deck spaces occupied.`;
   const waterReading = `Boat needs depth ${needed}. Water here is ${water} deep.`;
   const summary = `${goal}. ${rescued} of ${total} home. ${spaceReading} ${crew}. ${waterReading} Crossing details.`;
@@ -46,7 +47,8 @@ export function ferryInstrument(state: State, level: Level) {
     `<span class="gauge-goal">${iconMarkup('harbor-home')}<strong>${escapeLabel(destination)}</strong><span>${rescued}/${total} home</span></span>` +
     `<span class="gauge-pair"><span class="gauge-load"><span>Deck <b>${load}/${capacity}</b></span>${deckPlan(load, capacity)}</span>` +
     `<span class="gauge-water">${depthMark(needed, water)}<span><span class="hull-label">Hull <b>${needed}</b></span><span>Water <b>${water}</b></span></span></span></span>` +
-    (firstDeck ? `<span class="instrument-crew">${crewFaces(state.aboard, level)}${escapeLabel(crew)}</span>` : '');
+    (firstDeck ? `<span class="instrument-crew">${crewFaces(state.aboard, level)}${escapeLabel(crew)}</span>` : '') +
+    (state.skiff ? `<span id="tow-status" class="instrument-crew">${towMark}${escapeLabel(skiffStatus(state, level))}</span>` : '');
   const details = `<strong id="boat-summary">${spaceReading}</strong><span class="gauge-crew">${escapeLabel(crew)}</span><span>${waterReading}</span>`;
   return { markup, summary, details, homeNode: pier.nodeId, destination };
 }
@@ -64,18 +66,20 @@ export function tideInstrument(state: State, level: Level) {
   }
   const { landings, current, remaining } = change;
   const duration = remaining + (remaining === 1 ? ' action' : ' actions');
-  const names = landings.map(p => p.name).join(' and ');
-  const flood = names && names + (landings.length === 1 ? ' floods' : ' flood');
+  const shown = state.skiff ? landings.filter(p => p.waiting.length || p.skiff) : landings;
+  const names = shown.map(p => p.name).join(' and ');
+  const flood = names && names + (shown.length === 1 ? ' floods' : ' flood');
   const reversal = current && current.name + ' turns';
   const events = [flood, reversal].filter(Boolean).join(' · ');
   const headline = `${events || 'Tide rises'} in ${duration}.`;
   const waiting = landings.flatMap(p => p.waiting);
   const caption = waiting.length ? crewCaption(waiting, level, 'waiting')
+    : shown.some(p => p.skiff) ? 'Skiff’s line still moored'
     : landings.some(p => p.winch) ? 'The winch floods too'
-    : landings.length ? 'Nobody waiting there' : '';
+    : shown.length ? 'Nobody waiting there' : '';
   const markup =
     `<span class="tide-numbers"><span class="tide-countdown">${waterlineMark()}In ${duration}</span><span class="tide-taken">${state.turn} ${state.turn === 1 ? 'action' : 'actions'} used</span></span>` +
     `<strong id="status-headline">${escapeLabel(events || 'Tide rises')}</strong>` +
     (caption ? `<span class="tide-passengers instrument-crew">${level.id === 'holding-pier' ? crewFaces(waiting, level) : ''}${escapeLabel(caption)}</span>` : '');
-  return { markup, urgent: waiting.length > 0 || landings.some(p => p.winch), summary: `${clock}. ${headline} ${caption}`.trim() };
+  return { markup, urgent: waiting.length > 0 || landings.some(p => p.winch || p.skiff), summary: `${clock}. ${headline} ${caption}`.trim() };
 }

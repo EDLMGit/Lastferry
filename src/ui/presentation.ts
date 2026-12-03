@@ -34,6 +34,11 @@ export function currentNotice(s: State, l: Level, edge = l.edges.find((entry) =>
 }
 
 function cutoffCopy(s: State, l: Level, loss: Exclude<NonNullable<State['lossReason']>, { code: 'PASSENGER_STRANDED' }>, before?: State) {
+  if (loss.code === 'SKIFF_LINE_FLOODED') {
+    const pier = l.piers.find(p => p.id === loss.pierId)!;
+    return { headline: 'The skiff’s line is out of reach.', warning: 'The skiff’s cleat will go underwater.',
+      detail: `The skiff still floats at ${stop(pier.nodeId, l)}, but its line is fast to a flooded cleat.` };
+  }
   const edge = l.edges.find((entry) => entry.id === loss.edgeId)!;
   const home = l.piers.find((p) => p.id === l.objective.deliveryPierId)!.nodeId;
   if (loss.code === 'RETURN_CAPACITY') {
@@ -74,6 +79,8 @@ export function actionLabel(s: State, a: Action, l: Level): string {
   if (a.type === 'move') return `Sail to ${stop(a.to, l)}`;
   if (a.type === 'wait') return 'Wait';
   if (a.type === 'open-bridge') return 'Open bridge';
+  if (a.type === 'take-tow') return 'Take the tow';
+  if (a.type === 'moor-skiff') return 'Moor the skiff';
   const who = passengerList(a.passengerIds, l) || 'passengers';
   if (a.type === 'board') return `Board ${who}`;
   return pierAt(s, l)?.isDeliveryPier ? `Deliver ${who}` : `Let ${who} ashore`;
@@ -88,6 +95,8 @@ export function objectiveCopy(s: State, l: Level): { headline: string; progress:
       ] ?? total,
     destination = stop(l.piers.find((p) => p.id === l.objective.deliveryPierId)!.nodeId, l),
     home = required.filter((id) => s.delivered.includes(id)).length;
+  if (s.skiff) return { headline: `Bring ${passengerList(required, l)} and Nell’s skiff to ${destination}`,
+    progress: `${home}/${total} neighbors home · skiff ${s.skiff.status === 'delivered' ? 'delivered' : s.skiff.status === 'attached' ? 'in tow' : 'moored'}` };
   return {
     headline:
       l.id === 'bellwater'
@@ -106,11 +115,12 @@ export function passageCopy(s: State, to: string, l: Level): string {
   const depthText = `Boat needs depth ${need}. Passage has depth ${depth}: ${depth < need ? 'too shallow' : 'enough depth'}.`;
   const current = currentNotice(s, l, edge);
   const gate = edge.id === l.bridge?.edgeId ? bridgeStatus(s, l) : '';
-  return [gate, depthText, current?.direction, current?.next].filter(Boolean).join(' ');
+  const turn = l.tow ? edge.towBlocked ? 'The tow cannot make this bend.' : 'Room for the tow.' : '';
+  return [gate, depthText, turn, current?.direction, current?.next].filter(Boolean).join(' ');
 }
 
 export function actionCostCopy(l: Level): string {
-  return `Sailing, boarding, unloading${l.bridge ? ', opening the bridge' : ''} and waiting each cost ${countActions(l.rules.actionCost)}. Inspection is free.`;
+  return `Sailing, boarding, unloading${l.bridge ? ', opening the bridge' : ''}${l.tow ? ', taking the tow, mooring the skiff' : ''} and waiting each cost ${countActions(l.rules.actionCost)}. Inspection is free.`;
 }
 
 function berthCapacity(l: Level, depth: number) {
@@ -235,7 +245,7 @@ export function forecastCopy(s: State, l: Level) {
   return {
     schedule,
     shoalBerths,
-    waitingAtLandings: l.bridge || shoalBerths.length ? l.piers.flatMap(pier => {
+    waitingAtLandings: l.tow || l.bridge || shoalBerths.length ? l.piers.flatMap(pier => {
       const ids = s.waitingByPier[pier.id] ?? [];
       if (ids.length === 0) return [];
       const spaces = l.passengers.reduce((total, passenger) => total + (ids.includes(passenger.id) ? passenger.slots : 0), 0);
@@ -288,6 +298,17 @@ export function previewCopy(
       consequence: '',
       requirement: '',
     };
+  }
+  if (a.type === 'take-tow' || a.type === 'moor-skiff') {
+    const place = stop(s.boatNodeId, l);
+    const action = a.type === 'take-tow' ? 'The skiff will follow the ferry.'
+      : pier?.isDeliveryPier ? 'Nell will secure the skiff at Harbor.' : `The skiff will stay at ${place}.`;
+    const loss = n.lossReason;
+    const warning = loss?.code === 'SKIFF_LINE_FLOODED' ? ' The rise will put its line out of reach.'
+      : loss?.code === 'PASSENGER_STRANDED' ? ` ${passengerList(loss.passengerIds, l)} will be stranded when their landing floods.`
+      : rise ? ' Then the tide rises.' : '';
+    return { summary, error: null, requirement: `Deck load is unchanged. The ferry needs depth ${draft(n, l)}.`,
+      consequence: action + warning };
   }
   const requirement =
     a.type === 'open-bridge'

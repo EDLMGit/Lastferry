@@ -123,6 +123,10 @@ export class MasteryStore {
     if (this.storageIssue) this.sync();
   }
 
+  refresh() {
+    this.sync();
+  }
+
   private sync(result?: MasteryResult) {
     let storage: MasteryStorage | undefined;
     let saved: MasteryRecord | null = null;

@@ -94,7 +94,7 @@ describe('accepted Journey lanterns', () => {
     expect(log).toContain('<details id="nell-letter">');
     expect(log).toContain('id="open-nell-letter"');
     expect(log).toContain('I’ve left the towline coiled by the slip.');
-    expect(log).toMatch(/— Nell<\/p><\/blockquote>\s*<p[^>]*>The towing crossing is in development\./);
+    expect(log).toContain('id="take-nells-tow"');
     expect(log).not.toContain(' data-practice=');
   });
 

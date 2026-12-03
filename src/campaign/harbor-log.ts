@@ -18,9 +18,10 @@ type HarborPage = {
   record: JourneyRecord | null;
   holdingRescued: boolean;
   mossEarned: boolean;
+  nellEarned?: boolean;
 };
 
-function picture(memory: 'lantern' | 'moss', description: string) {
+function picture(memory: 'lantern' | 'moss' | 'nell', description: string) {
   return `<canvas class="harbor-picture" data-memory="${memory}" width="440" height="210" role="img" aria-label="${description}"></canvas>`;
 }
 
@@ -32,11 +33,16 @@ export function mossIllustrationMarkup() {
   return picture('moss', 'Moss rides the yellow ferry alone, the lighthouse shining ahead.');
 }
 
+export function nellIllustrationMarkup() {
+  return picture('nell', 'Nell stands at Harbor beside her safely moored skiff.');
+}
+
 export function paintHarborPictures(container: ParentNode) {
   for (const canvas of container.querySelectorAll<HTMLCanvasElement>('canvas.harbor-picture')) {
     const painter = createCoveStoryPainter(canvas);
     painter.resize(440, 210, Math.min(window.devicePixelRatio || 1, 2));
-    painter.drawHarborMemory(canvas.dataset.memory === 'moss' ? 'moss' : 'lantern');
+    const memory = canvas.dataset.memory;
+    painter.drawHarborMemory(memory === 'nell' || memory === 'moss' ? memory : 'lantern');
   }
 }
 
@@ -57,14 +63,14 @@ export function nextHarborDestination(record: JourneyRecord | null) {
 }
 
 export function homeHarborCard(page: HarborPage, best: MasteryResult | null) {
-  if (!page.holdingRescued && !page.mossEarned) return '';
+  if (!page.holdingRescued && !page.mossEarned && !page.nellEarned) return '';
   return `<button id="home-practice" class="home-harbor-card">
-    ${page.mossEarned ? mossIllustrationMarkup() : lanternIllustrationMarkup()}
+    ${page.nellEarned ? nellIllustrationMarkup() : page.mossEarned ? mossIllustrationMarkup() : lanternIllustrationMarkup()}
     <span class="home-harbor-copy">
       <span class="harbor-progress">${progressText(page.record)}</span>
-      <strong>${page.mossEarned ? MOSS_ENTRY_TITLE : 'Rue’s Lantern'}</strong>
-      <span>${page.holdingRescued ? 'Pip, Rue and Moss are home.' : 'Moss had a crossing of his own.'}</span>
-      ${best ? `<span class="home-harbor-best">Holding Pier best · ${best.lanterns} ${best.lanterns === 1 ? 'lantern' : 'lanterns'}</span>` : ''}
+      <strong>${page.nellEarned ? 'Nell’s tow' : page.mossEarned ? MOSS_ENTRY_TITLE : 'Rue’s Lantern'}</strong>
+      <span>${page.nellEarned ? 'Fern, Oat and the skiff are home.' : page.holdingRescued ? 'Pip, Rue and Moss are home.' : 'Moss had a crossing of his own.'}</span>
+      ${best && !page.nellEarned ? `<span class="home-harbor-best">Holding Pier best · ${best.lanterns} ${best.lanterns === 1 ? 'lantern' : 'lanterns'}</span>` : ''}
       <span class="home-log-link">Open Harbor log <span aria-hidden="true">→</span></span>
     </span>
   </button>`;
@@ -90,7 +96,7 @@ function rewardPages(total: number) {
       <details id="nell-letter">
         <summary id="open-nell-letter">${envelope}<span class="nell-open-label">Open Nell’s letter</span><span class="nell-close-label">Close Nell’s letter</span></summary>
         <blockquote><p>Captain,</p><p>There’s an empty skiff at Driftwood Yard, and the tide is on the turn. Could you bring her round? I’ve left the towline coiled by the slip.</p><p>— Nell</p></blockquote>
-        <p class="harbor-letter-note">The towing crossing is in development.</p>
+        <button id="take-nells-tow" class="cove-button cove-button--warm">${controlContent('sail', 'Take Nell’s tow')}</button>
       </details><div id="harbor-reward-goal">${fittedText}</div></section>`;
   }
   const rewardName = fitted ? 'Nell’s letter' : 'Rue’s bow lantern';
@@ -101,7 +107,7 @@ function rewardPages(total: number) {
         <p id="harbor-reward-goal">${total}/${goal} toward ${fitted ? 'the letter' : 'the fitting'} · ${remaining} more ${remaining === 1 ? 'lantern' : 'lanterns'}</p>
         <progress value="${total}" max="${goal}" aria-hidden="true"></progress></div>
     </div>
-    ${fitted ? fittedText : `<div class="harbor-sealed-preview">${envelope}<p>Nell’s letter · Sealed until ${NELL_LETTER_THRESHOLD} Journey lanterns</p></div>`}
+    ${fitted ? fittedText : `<div class="harbor-sealed-preview">${envelope}<p>Nell’s letter · Sealed until ${NELL_LETTER_THRESHOLD} Journey lanterns · ${NELL_LETTER_THRESHOLD - total} more</p></div>`}
   </section>`;
 }
 
@@ -139,6 +145,9 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
   const notices = [mastery.issue, issue].filter(Boolean).map(text =>
     `<p class="mastery-notice" role="status">${escapeLabel(text!)}</p>`).join('');
   const total = journeyLanterns(mastery);
+  const nellPage = page.nellEarned ? `<article id="harbor-nell-page" class="harbor-entry">${nellIllustrationMarkup()}
+    <div class="harbor-entry-copy"><h3>Nell’s tow</h3><p>Fern and Oat are home. Nell has her skiff back at the Harbor slip.</p>
+    ${total >= NELL_LETTER_THRESHOLD ? '<button id="harbor-replay-tow" class="cove-button cove-button--quiet">Take the tow again</button>' : ''}</div></article>` : '';
   const suggested = suggestedLanternRevisit(mastery, page.record);
   const revisits = storyCoves.filter(cove => completed.includes(cove.id) && cove.id !== suggested?.cove.id);
   const olderBests = storyCoves.filter(cove => !completed.includes(cove.id)).flatMap(cove => {
@@ -151,7 +160,7 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
     ${rewardPages(total)}
     ${suggested ? suggestedRow(suggested) : ''}
     <p class="harbor-course">${progressText(page.record)}${destination ? ` · Next stop · ${escapeLabel(destination)}` : ''}</p>
-    ${lanternPage || requestPage ? `<div class="harbor-pages">${lanternPage}${requestPage}</div>` : '<p class="harbor-empty">Your first page awaits the rescue at Holding Pier.</p>'}
+    ${lanternPage || requestPage || nellPage ? `<div class="harbor-pages">${nellPage}${lanternPage}${requestPage}</div>` : '<p class="harbor-empty">Your first page awaits the rescue at Holding Pier.</p>'}
     ${revisits.length ? `<section class="harbor-practice" aria-label="Rescued Journey coves"><h3>${suggested ? 'Other rescued coves' : 'Rescued coves'}</h3>
       <div class="harbor-crossings">${revisits.map(cove => revisitRow(cove.level, mastery.best(cove.id))).join('')}</div></section>` : ''}
     ${standaloneBest ? `<section class="harbor-practice" aria-label="Separate crossing"><h3>Separate crossing</h3>

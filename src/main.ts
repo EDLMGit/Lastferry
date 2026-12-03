@@ -19,7 +19,7 @@ import {
   type CoveFace,
 } from './ui/cove-ui';
 import { resolvePassengerAppearance } from './game/passenger-appearance';
-import { level as baseline, holdingPier, levelNames } from './levels/level';
+import { level as baseline, holdingPier, nellsTow, levelNames } from './levels/level';
 import {
   bridgeStatus,
   copy,
@@ -90,6 +90,7 @@ import { BOW_LANTERN_THRESHOLD, NELL_LETTER_THRESHOLD, journeyLanterns, previewJ
 
 import { transferFacts, transferReceipt } from './ui/transfer';
 import { boardingReading, depthReading, readingMarkup } from './ui/depth-reading';
+import { towForecast, towMark } from './ui/tow';
 import './ui/depth-reading.css';
 
 const qaBuild = import.meta.env.VITE_LAST_FERRY_QA === '1';
@@ -97,7 +98,8 @@ const journey = new JourneyProgress();
 const mastery = new MasteryStore();
 const harborEntries = new HarborEntryStore();
 const linkedId = new URLSearchParams(location.search).get('cove');
-const linkedCove = linkedId && (qaBuild || earnedRevisit(linkedId))
+const linkedCove = linkedId === nellsTow.id ? (towAvailable() ? nellsTow : null)
+  : linkedId && (qaBuild || earnedRevisit(linkedId))
   ? practiceCoves.find(entry => entry.id === linkedId) : null;
 let sailingMossRequest = false;
 let campaignPlay = false;
@@ -317,7 +319,14 @@ function continueSavedJourney() {
   resumeJourney(!freshEntry);
 }
 
-function keepRescue(from = session) {
+function keepRescue(from = session, acceptTow = false) {
+  if (from.level.id === nellsTow.id) {
+    if (acceptTow && from.takeCompletion()) {
+      harborEntries.keep('nells-tow');
+      if (harborEntries.issue) notifyView(harborEntries.issue);
+    }
+    return;
+  }
   const moss = from.fulfillsMossRequest;
   const result = from.takeResult();
   if (!result) return;
@@ -365,6 +374,16 @@ function earnedRevisit(id: string) {
   return canRevisit(id, journey.snapshot.record, !!mastery.best('first-crossing'));
 }
 
+function towAvailable() {
+  mastery.refresh();
+  return journeyLanterns(mastery) >= NELL_LETTER_THRESHOLD;
+}
+
+function takeNellsTow() {
+  if (session.busy || mode !== 'practice' || !towAvailable()) return;
+  startPlayable(nellsTow, false);
+}
+
 function startRevisit(next: typeof level, mossRequest = false) {
   if (session.busy || (!qaBuild && !earnedRevisit(next.id))) return;
   startPlayable(next, false, mossRequest);
@@ -384,12 +403,13 @@ function leaveCoveLink() {
 
 function harborPage() {
   harborEntries.refresh();
-  mastery.retry();
+  mastery.refresh();
   const record = journey.snapshot.record ?? null;
   return {
     record,
     holdingRescued: harborEntries.holdingRescued || !!record?.completed.includes('holding-pier'),
     mossEarned: harborEntries.mossEarned,
+    nellEarned: harborEntries.nellEarned,
   };
 }
 
@@ -629,7 +649,7 @@ function continueAfterRevisit(openLetter = false) {
     renderDialog();
     return;
   }
-  keepRescue();
+  keepRescue(session, true);
   if (openLetter) {
     openAcceptedLetter();
     return;
@@ -790,6 +810,10 @@ function renderJourneyDialog() {
     $('dialog-content').innerHTML = harborLogMarkup(harborPage(), mastery, harborEntries.issue);
     paintHarborPictures(dialog);
     $('journey-title').onclick = returnToJourneyTitle;
+    for (const id of ['take-nells-tow', 'harbor-replay-tow']) {
+      const offer = $(id);
+      if (offer) offer.onclick = takeNellsTow;
+    }
     const request = $('harbor-take-request');
     if (request) request.onclick = () => startRevisit(holdingPier, true);
     const replay = $('harbor-replay-holding');
@@ -805,7 +829,9 @@ function renderJourneyDialog() {
   } else if (mode === 'return-title') {
     heading = 'Return home?';
 
-    body = campaignPlay && session.state.status === 'won'
+    body = level.tow && session.canAcceptCompletion
+      ? '<p>Returning Home keeps Nell’s illustrated page. Your Journey checkpoint stays where you left it.</p>'
+      : campaignPlay && session.state.status === 'won'
       ? `<p>Returning Home accepts the rescue at ${level.title} and saves the next Journey chapter.</p>`
       : `<p>This crossing will start again from its beginning. Its moves and Undo history are only kept while you play.</p>${session.result ? '<p>Returning home keeps this rescue’s lantern result.</p>' : ''}<p>${checkpointNotice}</p>`;
     actions =
@@ -842,7 +868,7 @@ function renderJourneyDialog() {
 
   on('journey-return-confirm', () => {
     if (campaignPlay && session.state.status === 'won') acceptStoryCove('home');
-    else returnToJourneyTitle();
+    else { keepRescue(session, true); returnToJourneyTitle(); }
   });
 
   on('journey-return-cancel', () => {
@@ -1476,10 +1502,10 @@ function renderDialog() {
       a.type === 'board' || a.type === 'unload'
         ? `<div class="passenger-options${level.id === 'reef-return' && ids.length === 4 ? ' reef-manifest' : ''}" role="group" aria-label="Passenger selection">${ids.map((id) => `<button id="passenger-${id}" class="cove-choice" aria-pressed="${a.passengerIds.includes(id)}">${passengerChoiceContent(passengerNames[id].split(' ·')[0], level.passengers.find((p) => p.id === id)!.slots, resolvePassengerAppearance(level, id)?.portraitKey ?? null)}</button>`).join('')}</div>`
         : '';
-    const reading = transfer ? readingMarkup(depthReading(s, level, a)) : '';
+    const reading = transfer || a.type === 'take-tow' || a.type === 'moor-skiff' ? readingMarkup(depthReading(s, level, a)) : '';
     const requirement = text.error ?? (transfer ? '' : text.requirement);
     $('dialog-content').innerHTML =
-      `${header(transfer ? (a.type === 'board' ? 'Board passengers' : p?.isDeliveryPier ? 'Bring passengers home' : 'Let passengers ashore') : actionLabel(s, a, level), `${nodeNames[a.type === 'move' ? a.to : s.boatNodeId]} · inspection is free`)}<div id="preview" class="dialog-body ${proposed.error || (tips.enabled && proposed.state.status === 'lost') ? 'warning' : ''}" aria-live="polite" aria-atomic="true">${choices}${reading}${requirement ? `<p class="${transfer ? 'transfer-error' : 'requirement'}">${requirement}</p>` : ''}${(transfer ? transfer.detail : text.consequence) ? `<p class="consequence">${transfer ? transfer.detail : text.consequence}</p>` : ''}${!proposed.error && !transfer ? `<p class="preview-result">After this action: Boat ${load(proposed.state, level)}/${level.rules.capacity} spaces · tide ${proposed.state.tideLevel}${s.tideLevel !== proposed.state.tideLevel ? ` (now ${s.tideLevel})` : ''}</p>` : ''}</div><footer class="dialog-footer"><button id="commit" ${proposed.error ? 'disabled' : ''}>${proposed.error ? 'Action unavailable' : transfer ? `${transfer.label} · 1 action` : a.type === 'open-bridge' ? 'Open bridge · 1 action' : 'Confirm · 1 action'}</button></footer>`;
+      `${header(transfer ? (a.type === 'board' ? 'Board passengers' : p?.isDeliveryPier ? 'Bring passengers home' : 'Let passengers ashore') : actionLabel(s, a, level), `${nodeNames[a.type === 'move' ? a.to : s.boatNodeId]} · inspection is free`)}<div id="preview" class="dialog-body ${proposed.error || (tips.enabled && proposed.state.status === 'lost') ? 'warning' : ''}" aria-live="polite" aria-atomic="true">${choices}${reading}${requirement ? `<p class="${transfer ? 'transfer-error' : 'requirement'}">${requirement}</p>` : ''}${(transfer ? transfer.detail : text.consequence) ? `<p class="consequence">${transfer ? transfer.detail : text.consequence}</p>` : ''}${!proposed.error && !transfer ? `<p class="preview-result">After this action: Boat ${load(proposed.state, level)}/${level.rules.capacity} spaces · tide ${proposed.state.tideLevel}${s.tideLevel !== proposed.state.tideLevel ? ` (now ${s.tideLevel})` : ''}</p>` : ''}</div><footer class="dialog-footer"><button id="commit" ${proposed.error ? 'disabled' : ''}>${proposed.error ? 'Action unavailable' : transfer ? `${transfer.label} · 1 action` : a.type === 'open-bridge' || a.type === 'take-tow' || a.type === 'moor-skiff' ? actionLabel(s, a, level) + ' · 1 action' : 'Confirm · 1 action'}</button></footer>`;
 
     if (a.type === 'board' || a.type === 'unload')
       for (const id of ids)
@@ -1521,7 +1547,7 @@ function renderDialog() {
       ? '<ol class="current-schedule">' + f.schedule.map(row => `<li><strong>After action ${row.turn}</strong> · ${row.direction} · depth ${row.depth}.${row.floods.length ? ' Flooding at ' + row.floods.join(' and ') + '.' : ''}</li>`).join('') + '</ol>'
       : '';
     $('dialog-content').innerHTML =
-      `${header(level.bridge ? 'Tide and bridge forecast' : berths ? 'Tide and berth forecast' : f.current ? 'Reef and tide forecast' : 'Tide and pier forecast', 'Inspection · no action spent')}<div class="dialog-body forecast-detail"><strong>${f.headline}</strong>${berths}${berths && waiting ? '<p>Spaces needed at each landing</p>' : ''}${waiting ? `<ul class="current-schedule" aria-label="Waiting passengers">${waiting}</ul>` : ''}${level.bridge ? `<p>${bridgeStatus(s, level)}</p>` : ''}${f.current ? `<p>${f.current.direction} ${f.current.next}</p>${tideTable}<p>Sail with the current. Your action finishes before the tide changes.</p>` : ''}${berths ? '' : `<p>${f.detail}</p>`}<p>Each accepted action advances the tide schedule. Thinking and inspection do not.</p>${findLandings}</div>`;
+      `${header(level.bridge ? 'Tide and bridge forecast' : berths ? 'Tide and berth forecast' : f.current ? 'Reef and tide forecast' : 'Tide and pier forecast', 'Inspection · no action spent')}<div class="dialog-body forecast-detail"><strong>${f.headline}</strong>${towForecast(s, level)}${berths}${berths && waiting ? '<p>Spaces needed at each landing</p>' : ''}${waiting ? `<ul class="current-schedule" aria-label="Waiting passengers">${waiting}</ul>` : ''}${level.bridge ? `<p>${bridgeStatus(s, level)}</p>` : ''}${f.current ? `<p>${f.current.direction} ${f.current.next}</p>${tideTable}<p>Sail with the current. Your action finishes before the tide changes.</p>` : ''}${berths ? '' : `<p>${f.detail}</p>`}<p>Each accepted action advances the tide schedule. Thinking and inspection do not.</p>${findLandings}</div>`;
     for (const find of dialog.querySelectorAll<HTMLButtonElement>('[data-find-pier]')) {
       find.onclick = () => {
         closeDialog(false);
@@ -1626,6 +1652,7 @@ function renderDialog() {
     dialog.dataset.outcome = won ? 'won' : 'lost';
     const lossTitle = s.lossReason ? {
       PASSENGER_STRANDED: 'A turn too late.',
+      SKIFF_LINE_FLOODED: 'The cleat is underwater.',
       RETURN_CUT_OFF: 'The way home is cut off.',
       RETURN_CAPACITY: 'Too few homeward trips.',
       RETURN_DEPTH: 'No way to lighten the boat.',
@@ -1637,7 +1664,7 @@ function renderDialog() {
       const next = campaignPlay && record?.checkpoint.kind === 'cove'
         ? acceptCove(record, record.checkpoint.id, s.status) : record;
       const requestFulfilled = session.fulfillsMossRequest;
-      const keepsake = requestFulfilled && !harborEntries.mossEarned ? 'moss'
+      const keepsake = level.tow ? 'nell' : requestFulfilled && !harborEntries.mossEarned ? 'moss'
         : campaignPlay && experiment && !harborEntries.holdingRescued ? 'rue' : undefined;
       const offerRequest = campaignPlay && experiment && !requestFulfilled && !harborEntries.mossEarned;
       const forward = { id: campaignPlay ? 'continue-story' : 'continue-journey', label: returnDestination(next).label };
@@ -1657,7 +1684,7 @@ function renderDialog() {
       if (offerRequest) $('take-moss-request').onclick = () => acceptStoryCove('moss');
       if ($('retry-moss-request')) $('retry-moss-request').onclick = () => startRevisit(holdingPier, true);
       if ($('accept-harbor-home')) $('accept-harbor-home').onclick = campaignPlay
-        ? () => acceptStoryCove('home') : returnToJourneyTitle;
+        ? () => acceptStoryCove('home') : () => { keepRescue(session, true); returnToJourneyTitle(); };
     } else {
       $('dialog-content').innerHTML =
         `${header(lossTitle)}<div class="dialog-body ending loss"><p>${f.headline}</p><p>${f.detail}</p></div><footer class="dialog-footer terminal-actions"><button id="terminal-undo">Undo last action</button><button id="terminal-restart">Restart</button></footer>`;
@@ -1874,11 +1901,12 @@ function renderMap() {
           remote: ['nonadjacent', '◇', 'no direct passage'],
           'too-shallow': ['too-shallow', '╱', 'adjacent, too shallow'],
           'bridge-closed': ['bridge-closed', 'Ⅱ', 'adjacent, swing bridge closed'],
+          'tow-blocked': ['tow-blocked', towMark, 'the tow cannot make this bend'],
           'against-current': ['against-current', '×', 'adjacent, against the current'],
           loss: ['available', '!', 'adjacent, ' + facts.consequence],
           safe: ['available', '', 'adjacent passage available'],
         }[departure && facts.wouldLose ? 'safe' : facts.status];
-        const floods = change?.landings.some(pier => pier.nodeId === n.id);
+        const floods = change?.landings.some(pier => pier.nodeId === n.id && (!s.skiff || pier.skiff || pier.waiting.length));
         const deadline = floods ? `Floods in ${change!.remaining} action${change!.remaining === 1 ? '' : 's'}` : '';
         const ring = facts.home && facts.status !== 'bridge-closed' ? iconMarkup('harbor-home')
           : floods && ['safe', 'remote', 'current'].includes(facts.status) ? waterlineMark() : symbol;
@@ -1905,6 +1933,9 @@ function renderLocation() {
   card.dataset.status = facts.status;
   const paragraph = (text: string, className = '') =>
     text ? `<p class="${className}">${text}</p>` : '';
+  const skiffHere = session.state.skiff?.nodeId === facts.id && session.state.skiff.status !== 'attached';
+  const berthNote = skiffHere ? `<p class="tow-place">${towMark} ${session.state.skiff!.status === 'delivered'
+    ? 'Nell’s skiff is safe here.' : 'The skiff is tied at this cleat.'}</p>` : '';
   const details = facts.wouldLose
     ? paragraph(facts.consequence, 'location-warning') + paragraph(facts.passage, 'requirement')
     : facts.current
@@ -1936,6 +1967,7 @@ function renderLocation() {
       : '';
   const edge = facts.move ? edgeTo(session.state, facts.id, level) : null;
   const crossing = facts.move ? readingMarkup(depthReading(session.state, level, facts.move)) : '';
+  const bend = edge?.towBlocked && level.tow ? `<p class="tow-place">${towMark} The tow cannot make this bend.</p>` : '';
   const flow = edge?.current ? currentNotice(session.state, level, edge) : null;
   const loss = facts.wouldLose && facts.move ? preview(session.state, facts.move, level).state.lossReason : null;
   const floodWarning = loss?.code === 'PASSENGER_STRANDED'
@@ -1948,6 +1980,7 @@ function renderLocation() {
       ? bridgeStatus(session.state, level)
     : facts.status === 'against-current' && flow
       ? `Against the current. ${flow.compact}.`
+    : facts.status === 'tow-blocked' ? ''
     : !facts.current && !facts.canSail
       ? facts.status === 'too-shallow'
         ? (level.id === 'holding-pier' && session.state.aboard.length
@@ -1958,7 +1991,7 @@ function renderLocation() {
     ? '<button id="sail" data-risk="' + (facts.wouldLose ? 'loss' : 'safe') + '" ' + (facts.canSail ? '' : 'disabled') + '>Sail · 1 action</button>'
     : `<span class="current-place">${facts.current ? 'At ' : ''}${facts.name}</span>`;
   card.setAttribute('aria-label', facts.name + ' · free inspection');
-  card.innerHTML = '<div class="location-toolbar">' + actions + '<button id="location-details" aria-expanded="' + locationDetails + '" aria-controls="location-facts">Details</button><button id="close-location" aria-label="Close location card">×</button></div>' + crossing + paragraph(reason, facts.wouldLose ? 'location-warning' : 'location-reason') + '<div id="location-facts" ' + (locationDetails ? '' : 'hidden') + '>' + details + routes + '</div>';
+  card.innerHTML = '<div class="location-toolbar">' + actions + '<button id="location-details" aria-expanded="' + locationDetails + '" aria-controls="location-facts">Details</button><button id="close-location" aria-label="Close location card">×</button></div>' + crossing + bend + berthNote + paragraph(reason, facts.wouldLose ? 'location-warning' : 'location-reason') + '<div id="location-facts" ' + (locationDetails ? '' : 'hidden') + '>' + details + routes + '</div>';
   for (const button of card.querySelectorAll<HTMLButtonElement>('[data-inspect-route]')) {
     setControl(button, null, button.textContent ?? '', 'quiet');
     button.onclick = () => selectLocation(button.dataset.inspectRoute!, true);
@@ -2004,6 +2037,7 @@ function renderLocation() {
 function renderDock() {
   const dock = $('dock-actions'),
     facts = locationFacts(session.state, session.state.boatNodeId, level, tips.enabled),
+    towAction = session.state.skiff && legalActions(session.state, level).find(a => a.type === 'take-tow' || a.type === 'moor-skiff'),
     atSignal = !!level.bridge && facts.pierId === level.bridge.signalPierId,
     canOpen = atSignal && !session.state.bridgeOpen,
     visible =
@@ -2014,11 +2048,11 @@ function renderDock() {
       session.state.status === 'playing' &&
       !facts.flooded &&
       !!facts.pierId &&
-      !!(facts.board || facts.unload || facts.boardingDepth || canOpen);
+      !!(facts.board || facts.unload || facts.boardingDepth || canOpen || towAction);
   dock.hidden = !visible;
   dock.inert = !visible;
   if (!visible) return;
-  dock.setAttribute('aria-label', `${atSignal ? 'Dock' : 'Passenger'} actions at ${facts.name}`);
+  dock.setAttribute('aria-label', `${atSignal || level.tow ? 'Dock' : 'Passenger'} actions at ${facts.name}`);
   dock.dataset.owner = facts.name;
 
   dock.replaceChildren();
@@ -2026,6 +2060,20 @@ function renderDock() {
   owner.className = 'dock-owner';
   owner.textContent = 'At ' + facts.name;
   dock.append(owner);
+  if (towAction) {
+    const button = document.createElement('button');
+    button.id = towAction.type;
+    const label = actionLabel(session.state, towAction, level);
+    setControl(button, null, label, 'action');
+    button.insertAdjacentHTML('afterbegin', towMark);
+    button.setAttribute('aria-label', label + ' · 1 action');
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.onclick = event => {
+      event.stopPropagation();
+      if (!blocked() && event.detail < 2) openDialog('action', towAction, button.id);
+    };
+    dock.append(button);
+  }
   const singleBoard = facts.waiting.length === 1 && (facts.board || facts.boardingDepth)
     ? depthReading(session.state, level, { type: 'board', passengerIds: facts.waiting }) : null;
   const showBoardingDepth = singleBoard && singleBoard.water < level.rules.draftBands.at(-1)!.draft;
@@ -2203,8 +2251,8 @@ function restart() {
 
   clearReceipt();
 
+  keepRescue(session, mode === 'terminal');
   if (dialog.open) closeDialog(false);
-  keepRescue();
   if (session.restart()) {
     world.poses.reset();
     locationSelection = null;
@@ -2996,7 +3044,7 @@ document.addEventListener(
     }
 
     const commit = (e.target as Element).closest(
-      '#sail, #commit, #board, #unload, #open-bridge, #story-continue, #home-play',
+      '#sail, #commit, #board, #unload, #take-tow, #moor-skiff, #open-bridge, #story-continue, #home-play',
     );
 
     if (commit && e.isTrusted && e.detail > 0 && lastPointer?.control !== commit) {

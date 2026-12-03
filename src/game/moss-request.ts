@@ -15,14 +15,16 @@ export function rabbitsCameHomeFirst(history: readonly State[]): boolean {
   });
 }
 
-// Keepsakes survive replacing a Journey. Neither one implies a lantern rating.
+// Keepsakes survive replacing a Journey. None implies a lantern rating.
 // Unknown bytes (including a future format) stay intact on disk.
-type Keepsake = 'rue-lantern' | 'moss-own-crossing';
+type Keepsake = 'rue-lantern' | 'moss-own-crossing' | 'nells-tow';
 function readEntries(raw: string | null): Keepsake[] {
   if (raw === null) return [];
   const record = JSON.parse(raw);
-  if (record?.version !== 1 || !Array.isArray(record.entries) || Object.keys(record).length !== 2 ||
-    record.entries.length > 2 || !record.entries.every((id: unknown) => id === 'rue-lantern' || id === 'moss-own-crossing'))
+  const allowed = record?.version === 1 ? ['rue-lantern', 'moss-own-crossing']
+    : record?.version === 2 ? ['rue-lantern', 'moss-own-crossing', 'nells-tow'] : null;
+  if (!allowed || !Array.isArray(record.entries) || Object.keys(record).length !== 2 ||
+    record.entries.length > allowed.length || !record.entries.every((id: unknown) => typeof id === 'string' && allowed.includes(id)))
     throw new Error('Unrecognized Harbor entry');
   return record.entries;
 }
@@ -48,6 +50,10 @@ export class HarborEntryStore {
     return this.entries.has('rue-lantern');
   }
 
+  get nellEarned() {
+    return this.entries.has('nells-tow');
+  }
+
   keep(entry: Keepsake) {
     if (!this.entries.has(entry)) {
       this.entries.add(entry);
@@ -66,7 +72,7 @@ export class HarborEntryStore {
       const saved = readEntries(storage.getItem(HARBOR_LOG_KEY));
       for (const id of saved) this.entries.add(id);
       if ([...this.entries].some(id => !saved.includes(id))) {
-        const raw = JSON.stringify({ version: 1, entries: [...this.entries].sort() });
+        const raw = JSON.stringify({ version: this.nellEarned ? 2 : 1, entries: [...this.entries].sort() });
         writeConfirmed(storage, HARBOR_LOG_KEY, raw);
       }
       this.unsaved = false;
