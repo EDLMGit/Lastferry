@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Box3, Group, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three';
 import { wideBerth, reefReturn, orchardLanding, ternhaven, drownedOrchard, lanternReach, farShore, lastFerry } from '../../src/levels/level';
-import { animal, ferry, lighthouse } from '../../src/scene/models';
+import { animal, ferry, fitBowLantern, lighthouse } from '../../src/scene/models';
 import {
   ferryProfile,
   deckSeat,
@@ -72,6 +72,7 @@ function segmentDistance(p: P, a: P, b: P) {
 }
 function occupiedFerry(level: typeof lanternReach) {
   const model = ferry(ferryProfile(level));
+  fitBowLantern(model, ferryProfile(level));
   for (const passenger of level.passengers) {
     const group = animal(passenger.species, passengerModelVariant(level, passenger.id));
     group.scale.set(...passengerScale(passenger.species));

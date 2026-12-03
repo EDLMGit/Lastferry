@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three';
-import { ferry } from '../../src/scene/models';
+import { ferry, fitBowLantern } from '../../src/scene/models';
+import { smallFerryProfile, wideFerryProfile } from '../../src/scene/ferry-profile';
 import { berthHeading, initialHeading, planJourney, sampleJourney } from '../../src/scene/motion';
 import { getLevelPaths, samplePath } from '../../src/scene/paths';
 import {
@@ -61,10 +62,21 @@ function segmentDistance(p: P, a: P, b: P) {
   const t = span ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * z) / span)) : 0;
   return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * z);
 }
+test.each([smallFerryProfile, wideFerryProfile])('$id has one hull-mounted gift after repeated acceptance', profile => {
+  const hull = ferry(profile);
+  expect(hull.getObjectByName('rues-bow-lantern')).toBeUndefined();
+  fitBowLantern(hull, profile);
+  const gift = hull.getObjectByName('rues-bow-lantern');
+  expect(gift?.parent).toBe(hull);
+  fitBowLantern(hull, profile);
+  expect(hull.children.filter(child => child.name === 'rues-bow-lantern')).toEqual([gift]);
+});
+
 test.each([level, holdingPier, bellwater, driftwoodYard, twoShelters])(
   '$id: full modeled ferry clears land and piers from all reachable headings, both berth sides and reverse departures',
   (level) => {
     const model = ferry();
+    fitBowLantern(model, smallFerryProfile);
     model.updateMatrixWorld(true);
     const points: P[] = [];
     model.traverse((o) => {

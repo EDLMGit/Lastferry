@@ -65,6 +65,41 @@ export function cylinder(
     ...(pos as [number, number, number]),
   );
 }
+export function fitBowLantern(hull: T.Group, profile: FerryProfile) {
+  if (hull.getObjectByName('rues-bow-lantern')) return;
+  const wide = profile.id === 'six-space';
+  const mount = new T.Group();
+  mount.name = 'rues-bow-lantern';
+  // Keep the post on the bow shoulder, clear of the center seat and midship gate.
+  mount.position.set(wide ? -0.24 : -0.39, profile.deckY + (wide ? 0.06 : -0.035), wide ? 1.81 : 0.70);
+  mount.scale.setScalar(wide ? 1.24 : 1);
+  hull.add(mount);
+  const darkBrass = '#785027';
+  const brass = '#dbab57';
+  box(mount, darkBrass, [0.13, 0.074, 0.18], [0, 0.025, 0], 0.024);
+  const lamp = new T.Group();
+  lamp.scale.y = wide ? 1.02 : 1.38;
+  mount.add(lamp);
+  const turned = (profile: [number, number][], color: string) =>
+    mesh(new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 12), color, lamp);
+  // Turned pedestal, flared oil reservoir, faceted lens and vented cap.
+  turned([[0.068, 0.038], [0.068, 0.092], [0.044, 0.106], [0.044, 0.24],
+    [0.102, 0.264], [0.124, 0.3], [0.12, 0.321], [0.101, 0.333]], darkBrass);
+  turned([[0.105, 0.279], [0.128, 0.301], [0.128, 0.32], [0.105, 0.334]], brass);
+  const glass = turned([[0.091, 0.323], [0.114, 0.359], [0.114, 0.527], [0.096, 0.55]], '#fff0bd');
+  glass.material = new T.MeshStandardMaterial({
+    color: '#ffe5a0', emissive: '#ffb741', emissiveIntensity: 1.45, roughness: 0.28,
+  });
+  glass.castShadow = false;
+  for (let i = 0; i < 4; i++) {
+    const angle = Math.PI * (i / 2 + 0.25);
+    cylinder(lamp, darkBrass, 0.013, 0.014, 0.22, [0.114 * Math.cos(angle), 0.431, 0.114 * Math.sin(angle)], 6);
+  }
+  turned([[0.104, 0.528], [0.141, 0.545], [0.141, 0.565], [0.067, 0.609],
+    [0.05, 0.632], [0.05, 0.644], [0, 0.649]], brass);
+  const bail = mesh(new T.TorusGeometry(0.06, 0.013, 6, 12), darkBrass, lamp, 0, 0.677, 0);
+  bail.rotation.y = Math.PI / 4;
+}
 export function ferry(profile: FerryProfile = smallFerryProfile) {
   if (profile.id === 'six-space') return wideFerry(profile);
   const g = new T.Group();

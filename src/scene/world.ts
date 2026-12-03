@@ -2,7 +2,7 @@ import * as T from 'three';
 import { level as baseline, type Level } from '../levels/level';
 import { draft, edgeTo, passageFlow, passageError, type State, type Action } from '../game/rules';
 import { passengerModelVariant, resolvePassengerAppearance } from '../game/passenger-appearance';
-import { animal, ball, box, cylinder, ferry, lighthouse, mat, mesh, pine } from './models';
+import { animal, ball, box, cylinder, ferry, fitBowLantern, lighthouse, mat, mesh, pine } from './models';
 import {
   ferryProfile,
   hullDraftY,
@@ -206,6 +206,7 @@ export class World {
     public host: HTMLElement,
     state: State,
     public level: Level = baseline,
+    bowLanternFitted = false,
   ) {
     this.profile = ferryProfile(level);
     this.hull = ferry(this.profile);
@@ -434,6 +435,7 @@ export class World {
     }
     this.sync(state);
     this.prepareFrame();
+    if (bowLanternFitted) this.fitBowLantern();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.resize();
@@ -721,6 +723,12 @@ export class World {
       const group = this.shoreGroupBounds(pier, this.level.passengers);
       if (!group.isEmpty()) this.overviewSubjects.push(group);
     }
+  }
+  fitBowLantern() {
+    fitBowLantern(this.hull, this.profile);
+    this.renderer.domElement.setAttribute(
+      'aria-label', `${this.level.title}. Rue’s brass bow lantern is fitted. Use the labeled waypoint controls to navigate.`,
+    );
   }
   private shoreGroupBounds(pier: Level['piers'][number], passengers: Level['passengers']) {
     const group = new T.Box3();
