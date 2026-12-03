@@ -240,7 +240,7 @@
       "sources": [
         {
           "path": "src/scene/models.ts",
-          "symbol": "ferry"
+          "symbol": "ferry and fitBowLantern"
         },
         {
           "path": "src/scene/world.ts",
@@ -283,9 +283,10 @@
         "fixed identity seating for every legal two-sheep/four-rabbit subset",
         "up to five bodies occupying six spaces",
         "Two Shelters original four-space ferry with automatically arranged two-beaver/rabbit legal subsets",
-        "Accepted six-space hull with the three-body Orchard manifest"
+        "Accepted six-space hull with the three-body Orchard manifest",
+        "Rue’s brass bow lantern on four- and six-space hulls at three accepted Journey lanterns"
       ],
-      "visualSignature": "Original four-space ferry and a deeper golden six-space hull with a raised forepeak, cream sheer line, compact red pilothouse and two side fenders.",
+      "visualSignature": "Original four-space ferry and a deeper golden six-space hull with a raised forepeak, cream sheer line, compact red pilothouse and two side fenders. Rue’s optional bow fitting has an illuminated glass lens, a brass cap and a carrying ring.",
       "reuseAndOwnership": "One reusable geometry family per cove. Named deck-anchor-{passengerId} children belong to the animated hull. Shared matte materials; scoped water-contact hull material.",
       "behaviorToPreserve": "Keep shaped bow, deck positions, passenger attachment, heading history and current pick/framing envelope. Active level alone chooses hull; old cove profiles remain byte-equivalent. Earlier coves retain fixed seats without reshuffling stationary passengers. Six-space sequential group presentation retains accepted action/audio timing. Two Shelters alone adapts deck anchors to the actual aboard subset during the same accepted transfer; it adds no hull, scale change or packing choice. Old cove anchors remain unchanged.",
       "provenance": "original-project-code",
@@ -307,6 +308,10 @@
         ]
       },
       "evidence": [
+        {
+          "path": "reviews/lantern-rewards/ferry-models.md",
+          "role": "In-game loaded four- and six-space fitting review with a prepared Ternhaven captain."
+        },
         {
           "path": "reviews/phone-audio-fullscreen/REVIEW.md",
           "role": "Current build identity and preservation; not an isolated visual test of every family"
@@ -375,7 +380,7 @@
       ],
       "gallery": {
         "section": "wide-ferry",
-        "preview": "The actual six-space production model with a five-body load."
+        "preview": "The actual six-space production model with a five-body load. The gallery switch fits Rue’s bow lantern for inspection."
       },
       "typeSpecific": {
         "factory/source symbol": "src/scene/models.ts: ferry; src/scene/world.ts: World.boatRoot / hull / passengerAnchors",

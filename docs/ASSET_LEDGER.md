@@ -1,5 +1,9 @@
 # Last Ferry asset provenance and history
 
+## Rue’s brass bow lantern
+
+An original procedural fitting extends the existing yellow ferry family. The flared brass reservoir, faceted luminous lens, four protective bars and carrying ring share the hull’s motion. The four-space and six-space foredecks each have a mounting point clear of the boarding gate. The moment of acceptance controls the fitting. Rue’s illustration and the lantern she carries at Harbor continue to belong to her story. [Model source](../src/scene/models.ts) · [Toggle the fitting in the gallery](../asset-gallery.html#wide-ferry) · [Loaded ferry in play](../reviews/lantern-rewards/ferry-models.md)
+
 ## Deck plan and berth-depth gauge
 
 The existing painted panel family carries an original top-down ferry drawn in inline SVG. Four or six outlined spaces fill from the production load calculation, including both spaces for sheep and all three for deer. The enlarged water column has a tick for each depth unit, a horizontal waterline and a separate triangular hull pointer. The gallery uses the same component as Play. [Source](../src/ui/crossing-instruments.ts) · [Gallery](../asset-gallery.html#cove-instruments) · [Android playtest](../reviews/android-cove-view/REVIEW.md)
