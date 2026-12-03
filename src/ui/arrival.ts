@@ -8,6 +8,7 @@ import { arrivalFigureSources, controlContent, escapeLabel, iconMarkup, portrait
 import { arrivalLanternsMarkup } from './lanterns';
 import { MOSS_ENTRY_TITLE, MOSS_REQUEST } from '../game/moss-request';
 import { lanternIllustrationMarkup, mossIllustrationMarkup } from '../campaign/harbor-log';
+import { BOW_LANTERN_THRESHOLD, MAX_JOURNEY_LANTERNS, NELL_LETTER_THRESHOLD, type previewJourneyLanterns } from '../campaign/lantern-rewards';
 import './arrival.css';
 
 export type ArrivalOptions = {
@@ -15,6 +16,7 @@ export type ArrivalOptions = {
   state: State;
   result: MasteryResult | null;
   best: MasteryResult | null;
+  reward?: ReturnType<typeof previewJourneyLanterns>;
   successfulUndos?: number;
   forward: { id: string; label: string };
   policy?: string;
@@ -40,17 +42,33 @@ function castFigures(cast: ReturnType<typeof rescuedCast>) {
   }).join('')}</ul>`;
 }
 
+function rewardPreview(reward: ArrivalOptions['reward']) {
+  if (!reward) return '';
+  const { total, after } = reward;
+  if (after === total) return `Your Journey total stays at ${total}/${MAX_JOURNEY_LANTERNS} lanterns.`;
+  if (total < BOW_LANTERN_THRESHOLD && after >= BOW_LANTERN_THRESHOLD)
+    return 'Keep this rescue to fit Rue’s brass bow lantern for your next crossing.';
+  if (total < NELL_LETTER_THRESHOLD && after >= NELL_LETTER_THRESHOLD)
+    return 'Keep this rescue to open Nell’s letter in the Harbor log.';
+  if (after < BOW_LANTERN_THRESHOLD) return `Keeping this rescue puts you at ${after}/${BOW_LANTERN_THRESHOLD} toward Rue’s bow lantern.`;
+  if (after < NELL_LETTER_THRESHOLD) return `Keeping this rescue puts you at ${after}/${NELL_LETTER_THRESHOLD} toward Nell’s letter.`;
+  return `Keeping this rescue raises your Journey total to ${after}/${MAX_JOURNEY_LANTERNS} lanterns.`;
+}
+
 function rescueDetails(options: ArrivalOptions) {
   const { level, state, result, best, successfulUndos = 0, policy, keepsake } = options;
   const actions = result?.actions ?? state.turn;
   const undos = result?.successfulUndos ?? successfulUndos;
   const target = masteryTargets[level.id]?.target;
-  return `<details id="arrival-details"><summary><span class="arrival-details-closed">Details</span><span class="arrival-details-open">Hide details</span></summary>
+  const preview = rewardPreview(options.reward);
+  const fitting = options.reward && options.reward.total < BOW_LANTERN_THRESHOLD && options.reward.after >= BOW_LANTERN_THRESHOLD;
+  return `<details id="arrival-details"><summary><span class="arrival-details-closed">Details${fitting ? ' · Rue’s gift' : ''}</span><span class="arrival-details-open">Hide details</span></summary>
     <div class="arrival-detail-body" tabindex="0" aria-label="Rescue details">
       <h3>${escapeLabel(level.title)}</h3>
       <section ${result ? 'id="mastery-result"' : ''} class="arrival-result" data-lanterns="${result?.lanterns ?? 0}" data-actions="${actions}" data-undos="${undos}" aria-label="This rescue">
         ${result ? '' : '<p>Rescued · no lantern rating</p>'}<p class="mastery-metrics">${actions} actions · ${undos} ${undos === 1 ? 'Undo' : 'Undos'}</p>
       </section>
+      ${preview ? `<p class="arrival-reward-preview">${preview}</p>` : ''}
       ${best ? `<p id="mastery-best">Best accepted rescue · ${best.lanterns} of 3 lanterns<br>${best.actions} actions · ${best.successfulUndos} ${best.successfulUndos === 1 ? 'Undo' : 'Undos'}</p>` : ''}
       ${target !== undefined ? `<p>One lantern for bringing everyone home, two for finishing in ${target} actions or fewer, and three for meeting that target without Undo.</p>` : ''}
       ${keepsake === 'moss' ? '<p>Pip and Rue were safe at Harbor while Moss waited at Stone Pier.</p>' : ''}
@@ -79,6 +97,7 @@ export function arrivalMarkup(options: ArrivalOptions) {
   if (!cast.length || cast.length !== level.objective.requiredPassengerIds.length) return '';
   const title = keepsake === 'rue' ? 'Rue’s Lantern' : keepsake === 'moss' ? MOSS_ENTRY_TITLE : 'Everyone home.';
   const art = keepsake === 'moss' ? mossIllustrationMarkup() : keepsake === 'rue' ? lanternIllustrationMarkup() : '';
+  const letter = options.reward && options.reward.total < NELL_LETTER_THRESHOLD && options.reward.after >= NELL_LETTER_THRESHOLD;
   return `<section id="arrival-content" class="arrival-content${keepsake ? ' arrival-with-keepsake' : ''}${offerRequest ? ' arrival-has-invitation' : ''}" data-keepsake="${keepsake ?? ''}" data-cast-size="${cast.length}" aria-labelledby="dialog-title">
     <button id="cancel" class="arrival-close cove-button cove-button--quiet cove-button--icon" aria-label="Close arrival">${controlContent('close', 'Close arrival')}</button>
     ${art ? `<div class="arrival-keepsake">${art}</div>` : castFigures(cast)}
@@ -92,7 +111,8 @@ export function arrivalMarkup(options: ArrivalOptions) {
     ${offerRequest ? mossInvitation(!!keepsake) : ''}
     ${requestMissed ? '<p id="arrival-request-line" class="arrival-retry-line">Moss needs to be at Stone Pier when each rabbit reaches Harbor.</p>' : ''}
     <footer class="arrival-utilities"><button id="terminal-undo" class="cove-button cove-button--quiet" aria-label="Undo last action">${controlContent('undo', 'Undo')}</button>
-      ${rescueDetails(options)}</footer>
+      ${rescueDetails(options)}
+      ${letter ? '<button id="arrival-reward-letter" class="cove-button cove-button--quiet">Keep &amp; open Nell’s letter</button>' : ''}</footer>
     ${notice ? `<p class="arrival-storage-notice" role="status">${escapeLabel(notice)}</p>` : ''}
   </section>`;
 }

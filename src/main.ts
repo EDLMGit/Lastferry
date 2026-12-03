@@ -86,6 +86,7 @@ import './campaign/story.css';
 
 import './campaign/home.css';
 import { harborLogMarkup, homeHarborCard, nextHarborDestination, paintHarborPictures } from './campaign/harbor-log';
+import { BOW_LANTERN_THRESHOLD, NELL_LETTER_THRESHOLD, journeyLanterns, previewJourneyLanterns } from './campaign/lantern-rewards';
 
 import { transferFacts, transferReceipt } from './ui/transfer';
 import { boardingReading, depthReading, readingMarkup } from './ui/depth-reading';
@@ -160,7 +161,7 @@ $('local-context').classList.add('cove-panel', 'cove-surface', 'cove-surface--co
 $('status-toggle').classList.add('cove-panel', 'cove-surface', 'cove-surface--compact');
 let session = new Session(level);
 const sound = new Sound();
-let world = new World($('world'), session.state, level);
+let world = new World($('world'), session.state, level, journeyLanterns(mastery) >= BOW_LANTERN_THRESHOLD);
 const motion = new MotionPreference(matchMedia('(prefers-reduced-motion: reduce)'));
 const tips = new TipsPreference();
 sound.reconcileState(session.state, level);
@@ -321,9 +322,17 @@ function keepRescue(from = session) {
   const result = from.takeResult();
   if (!result) return;
   if (moss) harborEntries.keep('moss-own-crossing');
+  const before = journeyLanterns(mastery);
   mastery.accept(result);
-  const issue = [mastery.issue, harborEntries.issue].filter(Boolean).join(' ');
-  if (issue) notifyView(issue);
+  const after = journeyLanterns(mastery);
+  if (after >= BOW_LANTERN_THRESHOLD) world.fitBowLantern();
+  let reward = '';
+  if (before < BOW_LANTERN_THRESHOLD && after >= BOW_LANTERN_THRESHOLD)
+    reward = 'Rue’s bow lantern is fitted.';
+  if (before < NELL_LETTER_THRESHOLD && after >= NELL_LETTER_THRESHOLD)
+    reward = 'Nell’s letter has arrived in the Harbor log.';
+  const message = [reward, mastery.issue, harborEntries.issue].filter(Boolean).join(' ');
+  if (message) notifyView(message);
 }
 
 function masteryNotice() {
@@ -428,7 +437,7 @@ function showHome(focusId?: string) {
   const card = homeHarborCard(page, mastery.best('holding-pier'));
   const destination = checkpoint?.kind === 'scene' && !newEntry ? nextHarborDestination(page.record) : null;
 
-  homeSurface.innerHTML = `<header id="home-title"><h1>Last Ferry</h1><p>The Long Tide</p></header>
+  homeSurface.innerHTML = `<header id="home-title"><h1>Last Ferry</h1><p>Lantern rewards prototype</p></header>
     <nav id="home-menu" aria-label="Home"><p class="home-notice">${destination ? `Next · ${destination}<br>` : ''}${notice}${snapshot && !snapshot.persistent ? ' Progress lasts only for this visit.' : ''}${snapshot?.issue && (invalid || newEntry) ? ` ${snapshot.issue}` : ''}</p>
     <button id="home-play">${label}</button><div class="home-secondary"><button id="home-options">Options</button>${card ? '' : '<button id="home-practice">Harbor log</button>'}</div>
     <div class="home-secondary"><button id="home-sound"></button>${checkpoint ? '<button id="home-new">New journey</button>' : ''}</div>
@@ -586,7 +595,7 @@ function continueStory() {
   if (!journey.acknowledge(id)) return;
   resumeJourney(false);
 }
-function acceptStoryCove(destination: 'story' | 'moss' | 'revisit' | 'home' = 'story') {
+function acceptStoryCove(destination: 'story' | 'moss' | 'revisit' | 'home' | 'letter' = 'story') {
   if (!campaignPlay || session.busy || session.state.status !== 'won') return;
   const entry = storyCoves.find((candidate) => candidate.id === level.id);
   if (!entry) return;
@@ -599,16 +608,32 @@ function acceptStoryCove(destination: 'story' | 'moss' | 'revisit' | 'home' = 's
   if (destination === 'moss') startRevisit(holdingPier, true);
   else if (destination === 'revisit') startRevisit(entry.level);
   else if (destination === 'home') returnToJourneyTitle();
+  else if (destination === 'letter') openAcceptedLetter();
   else resumeJourney(false);
 }
 
-function continueAfterRevisit() {
+function openAcceptedLetter() {
+  returnToJourneyTitle();
+  showJourney('practice', 'dialog-title');
+  const letter = document.querySelector<HTMLDetailsElement>('#nell-letter');
+  if (!letter) return;
+  letter.open = true;
+  flushLayout();
+  $('open-nell-letter').focus();
+  letter.scrollIntoView({ block: 'nearest' });
+}
+
+function continueAfterRevisit(openLetter = false) {
   if (campaignPlay || mode !== 'terminal' || session.busy || session.state.status !== 'won') return;
   if (journey.refresh()) {
     renderDialog();
     return;
   }
   keepRescue();
+  if (openLetter) {
+    openAcceptedLetter();
+    return;
+  }
   const destination = returnDestination(journey.snapshot.record);
   if (destination.kind === 'journey') {
     continueSavedJourney();
@@ -705,7 +730,7 @@ function mountCove(next: typeof level) {
   homeNodeId = level.piers.find((pier) => pier.id === level.objective.deliveryPierId)!.nodeId;
   title = level.id === baseline.id ? 'The First Crossing' : level.title;
   session = new Session(level);
-  world = new World($('world'), session.state, level);
+  world = new World($('world'), session.state, level, journeyLanterns(mastery) >= BOW_LANTERN_THRESHOLD);
   world.setReducedMotion(motion.reduced);
 
   world.setHomePresentation(app.classList.contains('home-screen'));
@@ -982,12 +1007,12 @@ function activateSound() {
 }
 sound.onChange = renderSound;
 
-function notifyView(message: string) {
+function notifyView(message: string, fullscreen = false) {
   clearTimeout(noticeTimer);
   viewNotice.textContent = message;
   viewNotice.hidden = false;
   $('announcement').textContent = message;
-  const control = $('fullscreen');
+  const control = fullscreen ? $('fullscreen') : null;
   if (control && dialog.open) {
     let feedback = $('fullscreen-feedback');
     if (!feedback) {
@@ -999,7 +1024,7 @@ function notifyView(message: string) {
     feedback.textContent = message;
     positionDialog();
   }
-  if (fullscreenSupport.failed) {
+  if (fullscreen && fullscreenSupport.failed) {
     $('fullscreen-support')?.remove();
     const support = document.createElement('button');
     support.id = 'fullscreen-support';
@@ -1072,7 +1097,7 @@ function toggleFullscreen(event: MouseEvent) {
   const attempt = fullscreenSupport.currentId;
   void requested.then((message) => {
     if (pageDisposed || attempt !== fullscreenSupport.currentId) return;
-    if (message) notifyView(message);
+    if (message) notifyView(message, true);
     else viewNotice.hidden = true;
     renderFullscreen();
     scheduleLayout();
@@ -1618,13 +1643,16 @@ function renderDialog() {
       const forward = { id: campaignPlay ? 'continue-story' : 'continue-journey', label: returnDestination(next).label };
       $('dialog-content').innerHTML = arrivalMarkup({
         level, state: s, result: session.result, best: mastery.best(level.id),
+        reward: previewJourneyLanterns(mastery, session.result),
         successfulUndos: session.successfulUndos, forward, keepsake, offerRequest,
         requestMissed: sailingMossRequest && !requestFulfilled,
         notice: [mastery.issue, harborEntries.issue, issue].filter(Boolean).join(' '),
       });
       if (keepsake) paintHarborPictures($('arrival-content'));
       $('arrival-content').dataset.celebrationId = String(arrivalCelebrationId);
-      $(forward.id).onclick = campaignPlay ? () => acceptStoryCove() : continueAfterRevisit;
+      $(forward.id).onclick = campaignPlay ? () => acceptStoryCove() : () => continueAfterRevisit();
+      const readLetter = $('arrival-reward-letter');
+      if (readLetter) readLetter.onclick = () => campaignPlay ? acceptStoryCove('letter') : continueAfterRevisit(true);
       if ($('terminal-settings')) $('terminal-settings').onclick = () => openSettings('terminal');
       if (offerRequest) $('take-moss-request').onclick = () => acceptStoryCove('moss');
       if ($('retry-moss-request')) $('retry-moss-request').onclick = () => startRevisit(holdingPier, true);

@@ -171,6 +171,18 @@ describe('arrival presentation from real level identities', () => {
     expect(markup).not.toContain('id="take-moss-request"');
   });
 
+  test('the letter handoff is offered only on a rescue that crosses twelve', () => {
+    const state = fixture(holdingPier);
+    const make = (total: number, after: number) => arrivalMarkup({
+      level: holdingPier, state, result: resultFor(holdingPier.id, 9, 0), best: resultFor(holdingPier.id, 10, 0),
+      reward: { total, after }, forward: { id: 'continue-journey', label: 'Continue to Wide Berth' },
+    });
+    expect(make(10, 12)).toContain('id="arrival-reward-letter"');
+    expect(make(10, 11)).not.toContain('id="arrival-reward-letter"');
+    expect(make(12, 12)).not.toContain('id="arrival-reward-letter"');
+    expect(make(12, 12)).toContain('Your Journey total stays at 12/24');
+  });
+
   test('Replay uses a distinct original decorative icon inside a semantic named action', () => {
     expect(iconMarkup('replay')).not.toBe(iconMarkup('undo'));
     expect(iconMarkup('replay')).toContain('focusable="false"');
