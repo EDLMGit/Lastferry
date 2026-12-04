@@ -2,7 +2,9 @@
 
 ## Objective
 
-**Active task — [ANDROID_RELEASE_REHEARSAL_01](NEXT_TASK_ANDROID_RELEASE_REHEARSAL.md).** Package the reviewed v0.1.6 game as a locally signed release App Bundle. Install two successive device-targeted builds under a separate rehearsal identity and prove that an offline rescue, earned page, lantern best and preference survive the update. A fresh player can try the existing phone build in parallel.
+**Active original-playtest task — [FIRST_RESCUE_CLARITY_01](NEXT_TASK_FIRST_RESCUE_CLARITY.md).** Make the first rescue understandable with fewer competing controls, a short introduction to staging and sailing, and a clear first arrival. Investigate the reported iPhone silence with separately identified audio evidence. [Owner feedback and source review](reviews/first-rescue-clarity/FEEDBACK.md).
+
+The skiff repair remains a separate assignment on `lantern-rewards-prototype` / draft PR #2. The completed [Android release rehearsal](reviews/android-release-rehearsal/REVIEW.md) remains available for packaging review.
 
 The [private phone playtest](https://last-ferry-playtest.abumech.chatgpt.site/) serves **version 32**. This web update builds on Android v0.1.6 and dismisses fullscreen feedback when the captain leaves Options. [iPhone playtest review](reviews/ios-playtest/REVIEW.md) · [Publication record](reviews/ios-playtest/deployment-confirmation.json)
 
