@@ -1,6 +1,6 @@
 # Last Ferry — active task
 
-**Active original-playtest task — [FIRST_RESCUE_CLARITY_01](NEXT_TASK_FIRST_RESCUE_CLARITY.md).** Make the first rescue understandable with fewer competing controls, a short introduction to staging and sailing, and a clear first arrival. Investigate the reported iPhone silence with separately identified audio evidence. [Owner feedback and source review](reviews/first-rescue-clarity/FEEDBACK.md).
+**Active original-playtest task — [GAMEPLAY_CLARITY_01](NEXT_TASK_GAMEPLAY_CLARITY.md).** Make the game understandable before a tap through a shared goal, map, action and consequence hierarchy across early and later coves, Home, arrival and earned replay. First-use help is supplementary. Investigate iPhone silence with separate physical-listening evidence. [Owner feedback and scope correction](reviews/first-rescue-clarity/FEEDBACK.md).
 
 The skiff repair remains a separate assignment on `lantern-rewards-prototype` / draft PR #2. The completed [Android release rehearsal](reviews/android-release-rehearsal/REVIEW.md) remains available for packaging review.
 

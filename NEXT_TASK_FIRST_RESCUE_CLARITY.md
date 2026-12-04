@@ -1,4 +1,6 @@
-# FIRST_RESCUE_CLARITY_01 · A readable first crossing and audible iPhone play
+# FIRST_RESCUE_CLARITY_01 · Superseded direction
+
+**Superseded by [GAMEPLAY_CLARITY_01](NEXT_TASK_GAMEPLAY_CLARITY.md).** The owner clarified that the game is unclear before any interaction and that the issue spans the game. This narrower first-level draft is retained as history; implement the game-wide brief.
 
 ## Owner feedback and workstream
 
