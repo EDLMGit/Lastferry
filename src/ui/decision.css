@@ -1,0 +1,284 @@
+/* A chart above the decisions; the same controls stay at the same edge in every cove. */
+#app #helm {
+  position: absolute;
+  z-index: 4;
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
+  bottom: max(8px, var(--safe-bottom));
+  margin: 0 auto;
+  max-width: 860px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+#helm > * {
+  pointer-events: auto;
+}
+#app.journey-screen #helm,
+#app #helm[hidden],
+#app #helm [hidden] {
+  display: none;
+}
+#app #helm #status-toggle {
+  position: static;
+  inset: auto;
+  translate: none;
+  flex: 0 1 auto;
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  border-radius: 9px;
+  padding: 5px 9px;
+  max-width: 220px;
+  min-height: 44px;
+  color: #fff3dc;
+  text-align: left;
+}
+#helm .tide-countdown {
+  font-size: 13px;
+}
+#helm .tide-countdown > span {
+  margin-left: auto;
+}
+#app #helm #status-headline {
+  font-size: 14px;
+}
+#app #helm .tide-passengers {
+  font-size: 13px;
+  font-weight: normal;
+}
+#decision {
+  min-width: 0;
+  max-width: 525px;
+  max-height: min(57dvh, 360px);
+  overflow: auto;
+  background: #193e47f7;
+  border: 1px solid #aeb8a1;
+  border-radius: 11px;
+  padding: 4px 6px;
+  box-shadow: 0 3px 9px #0e293955;
+  color: #fff1d2;
+  font:
+    500 14px/1.2 'Segoe UI',
+    sans-serif;
+}
+#helm-place,
+#route-choices header b {
+  display: block;
+  padding: 2px 6px 3px;
+  font:
+    650 14px/1.1 'Segoe UI',
+    sans-serif;
+  color: #f2d492;
+}
+#action-tabs nav,
+#route-choices > div,
+#app #decision #dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+}
+#app #action-tabs button,
+#app #route-choices button,
+#app #decision #dock-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font:
+    650 14px/1.13 'Segoe UI',
+    sans-serif;
+}
+#action-tabs button {
+  flex: 1 1 auto;
+}
+#action-tabs #wait {
+  font-weight: 500;
+}
+#app #decision #local-context,
+#app #decision #dock-actions {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app #decision #dock-actions:empty {
+  display: none;
+}
+#app #decision .location-toolbar {
+  gap: 4px;
+}
+#app #decision .location-toolbar button {
+  padding: 4px 7px;
+}
+#app #decision #location-facts {
+  max-height: min(23dvh, 150px);
+}
+#app #decision #dock-actions {
+  margin-top: 3px;
+  justify-content: flex-start;
+}
+#app #decision #dock-actions button:has(.transfer-depth) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 4px;
+}
+.transfer-depth {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.transfer-depth .depth-mark {
+  width: 14px;
+  height: 15px;
+}
+#app #decision .current-place {
+  font-weight: 700;
+  color: #f6db9c;
+}
+#app #decision .location-reason,
+#app #decision .location-warning {
+  margin: 3px 4px;
+}
+#route-choices header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#route-choices header button {
+  background: transparent;
+  border: 0;
+  color: #f7e4c4;
+}
+#app #route-choices button[data-inspect-route] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 4px;
+}
+#route-choices button small {
+  grid-column: 1/-1;
+  font-weight: 400;
+}
+#app #load-toggle {
+  top: max(8px, var(--safe-top));
+  max-width: min(250px, calc(100vw - 158px));
+  gap: 3px;
+  padding: 6px 9px;
+  text-align: left;
+  translate: none;
+  border-radius: 10px;
+}
+.rescue-goal,
+.rescue-progress,
+.rescue-crew,
+.berth-reading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rescue-goal {
+  color: #ffe4ab;
+}
+.rescue-goal strong {
+  font:
+    bold 16px/1.13 Georgia,
+    serif;
+}
+.rescue-goal > svg {
+  width: 17px;
+  height: 20px;
+  flex: none;
+}
+.rescue-progress {
+  justify-content: space-between;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #c1cbb05c;
+}
+.rescue-progress b,
+.rescue-crew {
+  font-size: 13px;
+  font-weight: 500;
+}
+.rescue-crew {
+  color: #eff5e5;
+}
+.rescue-crew small {
+  margin-left: auto;
+  padding-left: 4px;
+  border-left: 1px solid #aeb8a16b;
+  color: #ffe4ab;
+  font:
+    500 12px/1.1 'Segoe UI',
+    sans-serif;
+}
+.depth-reading .depth-mark {
+  width: 28px;
+  height: 28px;
+}
+.depth-reading .depth-mark::before {
+  background: repeating-linear-gradient(to top, #c0cab5 0 1px, transparent 1px var(--depth-step))
+    right/5px 100% no-repeat #12343b;
+}
+.depth-reading .depth-waterline {
+  background-color: #75b1ad;
+}
+.rescue-crew .deck-plan {
+  width: 45px;
+  height: 20px;
+  flex: none;
+}
+.request-goal {
+  font-size: 13px;
+  color: #ffe4ab;
+}
+#app #crossing-details {
+  top: max(98px, calc(var(--safe-top) + 90px));
+  max-height: calc(var(--viewport-height) - 154px);
+}
+#app .waiting-locator {
+  min-height: 44px;
+  margin-top: 3px;
+}
+#app #helm ~ #transition-status {
+  pointer-events: none;
+}
+@media (max-width: 580px) {
+  #app #helm {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  #app #helm #status-toggle {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 7px;
+    max-width: none;
+    width: 100%;
+    align-items: center;
+  }
+  #app #helm .tide-passengers {
+    grid-column: 2;
+  }
+  #app #helm .tide-countdown > span {
+    display: none;
+  }
+  #decision {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #app #decision #dock-actions button {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
