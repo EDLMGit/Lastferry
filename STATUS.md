@@ -4,6 +4,8 @@
 
 The original playtest has a separate browser candidate on draft PR #1. All Journey coves use the ferry objective, named waiting groups, Map and a common action area. Home and the arrival show the saved destination. The existing private Site continues to serve version 32 pending review. [Gameplay candidate and phone evidence](reviews/gameplay-clarity/REVIEW.md) · [iPhone sound investigation](reviews/gameplay-clarity/audio/README.md)
 
+The final browser build at `204cf5a` was played through Holding Pier and Lantern Reach. All twelve chapter openings passed the free-inspection and camera checks in portrait and short landscape. The early replay improved the captain’s best and returned to Bellwater. The later rescue continued to Far Shore. [The separate iPhone 16 Simulator run](reviews/gameplay-clarity/ios/README.md) covered deliberate Sound on and a cold Safari restart on the preceding build. Fresh-player understanding, physical speaker output and Silent Mode remain open.
+
 The private browser playtest is live at version 32. Mobile Safari on Apple’s iPhone 16 Simulator kept the 3D cove visible through a rotation, earned Rue’s 3/3 Lantern, and resumed Bellwater at turn zero after Safari quit and reopened. The published Home loaded the verified JavaScript and stylesheet. [iPhone verification and rotation clip](reviews/ios-playtest/REVIEW.md) · [Open the playtest](https://last-ferry-playtest.abumech.chatgpt.site/)
 
 ## Android release-bundle rehearsal

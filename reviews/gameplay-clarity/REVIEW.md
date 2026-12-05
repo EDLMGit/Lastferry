@@ -6,7 +6,7 @@ Unzip the download, serve its directory with `python -m http.server 8000`, and o
 
 ## Look before tapping
 
-The untouched version 32 opening shows Moss on the ferry at Stone. Its largest action invites the transfer, while the two rabbits and their landing are beyond the right edge. Bellwater names an offscreen Low Pier in a flood warning. We reproduced those views at turn zero from the original production runtime before changing the interface.
+The untouched version 32 opening shows Moss on the ferry at Stone. In portrait its largest action invites the transfer, while the two rabbits and their landing are beyond the right edge. In short landscape the rabbits are visible at the far right, below the flood warning. Bellwater’s portrait warning names an offscreen Low Pier. We reproduced those views at turn zero from the original production runtime before changing the interface.
 
 The candidate opens on the cove with a rescue count, the ferry’s crew, waiting neighbors and Harbor marked as home. Its action area offers Sail, Passengers and Wait together. Select a passage to see the required depth against its water. Select Passengers to see the effect of a transfer at this berth. Reading the map, trying an alternative and opening the forecast are free. Only the named action advances the turn.
 
@@ -49,7 +49,7 @@ Film and screenshot output are opt-in. The [Journey notes](journey/README.md), [
 
 ## Separate iPhone sound investigation
 
-[Read the diagnosis, evidence and handset listening procedure](audio/README.md). The available measurements distinguish mute, activation, clock progression and output at the game’s master. They cannot establish what the reported iPhone speaker played. There is no change to iPhone audio routing or Silent Mode behavior in this build.
+[Read the diagnosis and handset listening procedure](audio/README.md). In a [native Mobile Safari run on the iPhone 16 Simulator](ios/README.md), the captain deliberately turned Sound on, rescued Holding Pier, quit Safari and reopened Bellwater. This run used the preceding candidate, before the final map-label change. On the exact download, Chromium measured music at the game’s master output. Two unloads under slow rendering missed the short wooden transfer sound. It played with Reduced Motion. This narrower finding does not explain the original report of silence. Physical speaker output and Silent Mode remain unverified. Audio routing is unchanged.
 
 ## Scope and acceptance
 
@@ -58,10 +58,11 @@ The release is a static Vite production build of the original game. Rules, scori
 | Check | Observed outcome |
 | --- | --- |
 | Production build | TypeScript check and Vite build passed. All 13 ZIP members match the production output by SHA-256. |
+| Unit regressions | All 807 tests in 71 files passed in one run after browser capture finished. In an earlier concurrent run, one Wide Berth geometry test timed out while the phone viewports were rendering. [Final verification record](verification.json) |
 | Every chapter | 12 untouched openings at each phone size and Holding Pier at 1440 × 900. On each, the passage preview and the Map menu stayed free and left the camera matrices unchanged. [Portrait](after/portrait/) · [Landscape](after/landscape/) · [Desktop](after/desktop/holding-pier.png) |
 | Saved Journey and replay | Fresh log had no launch buttons. Closing the result left the first rescue unaccepted. Final Undo, redelivery, cold reload, earned replay and onward Bellwater turn zero passed at both phone sizes. |
 | Later rescue | Wait, the bridge, the real losing pickup, tide Undo, final redelivery and acceptance into Far Shore turn zero passed. |
-| Rendering and audio environment | The two ordinary-speed films are touch Chromium 156 on Windows using SwiftShader and the game’s Web Audio mix. Repeated display frames retain real time. The later film has a 2.05-second compositor gap under host load. |
+| Rendering and audio environment | The two ordinary-speed films are touch Chromium 156 on Windows using SwiftShader and the game’s Web Audio mix. Repeated display frames retain real time. The longest gap between captured frames in the later clip is 4.33 seconds. |
 | Inventory and reference design | All 83 existing asset families validated. The independent design checker passed 32 assertions. These checks do not substitute for the played rescues. |
 
 For human review, open Holding Pier without touching the map. Identify the ferry, its crew, the waiting neighbors, home and the upcoming change. Then try Bellwater or a later cove without narration. The recordings demonstrate operation and recovery. Whether someone new can form their own plan is still a playtest question.
