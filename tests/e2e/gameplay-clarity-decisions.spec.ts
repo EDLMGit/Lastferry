@@ -73,7 +73,9 @@ async function frame(p: Page, name: string) {
         browser: p.context().browser()?.version(),
         snapshot: digest(png),
         style,
-        styleSHA256: digest(await (await p.request.get(new URL(style!, productionURL).href)).body()),
+        styleSHA256: digest(
+          await (await p.request.get(new URL(style!, productionURL).href)).body(),
+        ),
         script: bundle,
         scriptSHA256: digest(
           await (await p.request.get(new URL(bundle!, productionURL).href)).body(),
@@ -88,6 +90,98 @@ async function frame(p: Page, name: string) {
     ) + '\n',
   );
 }
+test('a different control still accepts the second click in a rapid pair', async ({ page }) => {
+  await page.setViewportSize({ width: 780, height: 320 });
+  await enter(page, 'far-shore');
+  const cdp = await page.context().newCDPSession(page);
+  const events: { id: string; count: number; trusted: boolean }[] = [];
+  // An ordinary touch run recorded this count on distinct nearby elements.
+  // CDP reproduces that browser classification independently of host load.
+  async function secondClick(id: string) {
+    const button = page.locator('#' + id);
+    await expect(button).toBeVisible();
+    const observation = page.evaluate(
+      () =>
+        new Promise<{ id: string; count: number; trusted: boolean }>((resolve, reject) => {
+          const timeout = setTimeout(
+            () => reject(Error('No browser click reached the window')),
+            4500,
+          );
+          window.addEventListener(
+            'click',
+            (event) => {
+              clearTimeout(timeout);
+              resolve({
+                id: (event.target as Element).closest('button')?.id ?? '',
+                count: event.detail,
+                trusted: event.isTrusted,
+              });
+            },
+            { once: true, capture: true },
+          );
+        }),
+    );
+    const box = (await button.boundingBox())!,
+      x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    for (const type of ['mousePressed', 'mouseReleased'] as const)
+      await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 2 });
+    const result = await observation;
+    expect(result).toEqual({ id, count: 2, trusted: true });
+    events.push(result);
+  }
+  await page.locator('#choose-passengers').tap();
+  await secondClick('board');
+  await expect(page.locator('#dialog[open]')).toHaveAttribute('data-mode', 'action');
+  await expect(page.getByTestId('turn')).toHaveText('00');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dialog')).toBeHidden();
+  // The keyboard closed the chooser. The preceding pointer still belongs to
+  // Board, so the very same second-click classification must not reopen it.
+  await secondClick('board');
+  await expect(page.locator('#dialog')).toBeHidden();
+  await expect(page.getByTestId('turn')).toHaveText('00');
+  await page.keyboard.press('Escape');
+  await select(page, 'harbor');
+  await secondClick('sail');
+  await idle(page);
+  await expect(page.getByTestId('turn')).toHaveText('01');
+  await expect(page.locator('#map-harbor')).toHaveAttribute('aria-current', 'location');
+  if (out) {
+    mkdirSync(out, { recursive: true });
+    writeFileSync(
+      join(out, 'rapid-input.json'),
+      JSON.stringify(
+        {
+          method:
+            'Trusted Chromium DevTools pointer input with clickCount=2 for the second operation',
+          browser: page.context().browser()?.version(),
+          script: await page.locator('script[src]').first().getAttribute('src'),
+          events,
+          passengerInspectionTurn: 0,
+          sameBoardRepeatLeftChooserClosed: true,
+          afterOneSail: 1,
+          landed: 'harbor',
+        },
+        null,
+        2,
+      ) + '\n',
+    );
+  }
+});
+
+test('Wide Berth’s Map lists waiting crew and locates their landing for free', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page, 'wide-berth');
+  await page.locator('#view-zoom').tap();
+  const shell = page.locator('#chart-locations button').filter({ hasText: 'Shell Landing' });
+  await expect(shell).toContainText('Sorrel and Finch');
+  await expect(page.locator('#chart-locations')).toContainText('Your ferry');
+  await shell.tap();
+  await expect(page.locator('#local-context')).toHaveAttribute('data-location', 'shell-landing');
+  await expect(page.getByTestId('turn')).toHaveText('00');
+});
+
 for (const [width, height] of [
   [390, 844],
   [780, 320],
