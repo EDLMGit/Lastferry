@@ -62,6 +62,7 @@ async function frame(p: Page, name: string) {
   await p.waitForTimeout(300);
   const png = await p.screenshot({ path: join(dir, name + '.png'), scale: 'css' });
   const bundle = await p.locator('script[src]').first().getAttribute('src');
+  const style = await p.locator('link[rel="stylesheet"]').first().getAttribute('href');
   const digest = (b: Buffer) => createHash('sha256').update(b).digest('hex');
   writeFileSync(
     join(dir, name + '.json'),
@@ -71,6 +72,8 @@ async function frame(p: Page, name: string) {
         devicePixelRatio: 1,
         browser: p.context().browser()?.version(),
         snapshot: digest(png),
+        style,
+        styleSHA256: digest(await (await p.request.get(new URL(style!, productionURL).href)).body()),
         script: bundle,
         scriptSHA256: digest(
           await (await p.request.get(new URL(bundle!, productionURL).href)).body(),
@@ -107,6 +110,11 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await enter(page, 'wide-berth');
+    await page.locator('#choose-sail').tap();
+    await expect(page.locator('#route-choices')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#choose-sail')).toBeFocused();
+    await expect(page.getByTestId('turn')).toHaveText('00');
     await play(page, wide.witnesses[0].actions.slice(0, 1) as Action[]);
     await expect(page.locator('#load-toggle')).toContainText('4 aboard');
     await expect(page.locator('#transfer-receipt')).toBeHidden();
