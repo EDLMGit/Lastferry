@@ -27,7 +27,7 @@ export async function snapshot(page: Page, dir: string, name: string) {
   }
 }
 export async function localView(page: Page) {
-  if ((await page.locator('#view-toggle').textContent())?.includes('Play view'))
+  if ((await page.locator('#view-toggle').getAttribute('aria-pressed')) === 'true')
     await activate(page, 'view-toggle', true);
 }
 export async function transferStart(

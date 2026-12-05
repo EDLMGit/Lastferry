@@ -61,6 +61,9 @@ for (const size of [{width:390,height:844}, {width:780,height:320}]) {
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y+box.height).toBeLessThanOrEqual(size.height);
       }
+      const details=page.locator('#arrival-details > summary');
+      await details.tap(); await expect(page.locator('#mastery-result')).toBeVisible();
+      await details.tap(); await expect(page.locator('#continue-story')).toBeVisible();
     }
     await tap(page,'cancel');
     expect(await checkpoint(page)).toEqual(unaccepted);

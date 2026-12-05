@@ -269,6 +269,14 @@
   }
   .arrival-has-invitation .arrival-utilities { align-self: start; }
   .arrival-has-invitation .arrival-keepsake { max-width: 230px; }
+  .cove-kit .arrival-has-invitation:has(#arrival-details[open]) {
+    grid-template: minmax(0,1fr) 44px / 1fr;
+    height: min(290px, calc(var(--dialog-max-height, 100dvh) - 6px));
+    box-sizing: border-box;
+  }
+  .arrival-has-invitation:has(#arrival-details[open]) > :not(.arrival-utilities) { display:none; }
+  .arrival-has-invitation:has(#arrival-details[open]) > .arrival-close { display:inline-flex; }
+  .arrival-has-invitation:has(#arrival-details[open]) .arrival-utilities { grid-area:2/1; }
   .arrival-with-keepsake .arrival-lanterns, .arrival-content:not(.arrival-with-keepsake) .arrival-lanterns {
     --arrival-lantern-width: 32px; --arrival-lantern-height: 41px;
   }
