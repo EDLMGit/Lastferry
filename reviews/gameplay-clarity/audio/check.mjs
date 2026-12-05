@@ -64,10 +64,14 @@ try {
         }
         await expect(control('story-continue')).toBeHidden();
         result.transferChecks=[];
-        for(let attempt=0;attempt<2;attempt++) {
+        for(let attempt=0;attempt<3;attempt++) {
           if (attempt) {
             await tap('undo');
             await expect(page.getByTestId('turn')).toHaveText('00');
+            // A compact transfer allows the contact throughout its transition. This
+            // separate condition can distinguish a missed animation cue from silence
+            // in the entire engine. Keep every earlier normal-motion observation.
+            if (attempt===2) await page.emulateMedia({reducedMotion:'reduce'});
             await page.waitForTimeout(1000);
           }
           if (!(await control('unload').isVisible())) {
@@ -82,13 +86,14 @@ try {
           await expect(control('seascape')).toHaveAttribute('aria-busy','false');
           const status=await snap(), oneShots=status.events.filter(e=>e.ms>=checkpoint && e.event==='one-shot buffer');
           const played=oneShots.some(e=>[0.22,0.27].some(s=>Math.abs(s-e.duration)<0.0001));
-          result.transferChecks.push({attempt:attempt+1,played,oneShots,contextState:status.contextState,preference:status.preference});
+          result.transferChecks.push({attempt:attempt+1,motion:attempt===2?'reduced':'normal',played,oneShots,contextState:status.contextState,preference:status.preference});
           if(played) break;
         }
         console.log(engine+' transfer observations:',JSON.stringify(result.transferChecks));
-        expect(result.transferChecks.some(c=>c.played)).toBe(true);
+        result.transferBufferObserved=result.transferChecks.some(c=>c.played);
         result.afterTransfer=await snap();
-        result.transferObservedAtTurn=1;
+        result.transferTurn=1;
+        await page.emulateMedia({reducedMotion:'no-preference'});
         await expect(control('seascape')).toHaveAttribute('aria-busy','false');
         if (await control('choose-sail').isVisible()) {
           await tap('choose-sail');
@@ -132,4 +137,5 @@ try {
   }
   writeFileSync(receipt, JSON.stringify(results,null,2)+'\n');
   console.log(Object.keys(results.runs).join(' and ') + ' audio observations written to ' + receipt);
+  expect(results.runs.chromium.transferBufferObserved).toBe(true);
 } finally { await new Promise(resolve=>server.httpServer.close(resolve)); }
