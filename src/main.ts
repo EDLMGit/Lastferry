@@ -2634,7 +2634,22 @@ $('view-zoom').onclick = () => {
   if (!$('zoom-tools').hidden) return closeZoom();
   $('view-zoom').setAttribute('aria-expanded', 'true');
   $('zoom-tools').hidden = false;
-  $('zoom-out').focus({ preventScroll: true });
+  const locations = $('chart-locations');
+  locations.replaceChildren();
+  for (const n of level.nodes) {
+    const facts = locationFacts(session.state,n.id,level,tips.enabled);
+    if (!facts.current && !facts.home && !facts.waiting.length) continue;
+    const button = document.createElement('button');
+    button.className = 'chart-location';
+    const name = document.createElement('strong'), detail = document.createElement('small');
+    name.textContent = facts.name;
+    detail.textContent = [facts.current ? 'Your ferry' : '', facts.home ? 'Bring neighbors home' : '',
+      facts.waiting.length ? passengerList(facts.waiting,level) + ' waiting' : ''].filter(Boolean).join(' · ');
+    button.append(name,detail);
+    button.onclick = () => { closeZoom(true); selectLocation(n.id,true); };
+    locations.append(button);
+  }
+  $('view-toggle').focus({ preventScroll: true });
   scheduleLayout();
 };
 for (const [id, step] of [['zoom-in', 1], ['zoom-out', -1]] as const) {
@@ -2668,7 +2683,7 @@ $('back-to-boat').onclick = () => {
   closeZoom();
   clearLocation();
   world.backToBoat();
-  $('view-toggle').focus({ preventScroll: true });
+  $('view-zoom').focus({ preventScroll: true });
   scheduleLayout();
 };
 const panGesture = new PanGesture();
