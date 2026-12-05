@@ -22,6 +22,7 @@ export type ArrivalOptions = {
   offerRequest?: boolean;
   keepsake?: 'rue' | 'moss';
   requestMissed?: boolean;
+  onward?: { place: string; step: string; scene: boolean };
 };
 
 export function rescuedCast(level: Level, state: State) {
@@ -67,7 +68,7 @@ function mossInvitation(showLevelName: boolean) {
   const replay = showLevelName ? 'Replay Holding Pier for Moss' : 'Replay for Moss';
   return `<section class="arrival-invitation" aria-labelledby="arrival-speaker">
     <img class="arrival-speaker-portrait" src="${escapeLabel(portraitSources['sheep-wool'])}" alt="" width="56" height="56" draggable="false">
-    <div class="arrival-invitation-copy"><strong id="arrival-speaker">Moss</strong><p id="arrival-request-line">“${escapeLabel(MOSS_REQUEST)}”</p></div>
+    <div class="arrival-invitation-copy"><span class="arrival-optional">Optional request</span><strong id="arrival-speaker">Moss</strong><p id="arrival-request-line">“${escapeLabel(MOSS_REQUEST)}”</p></div>
     <div class="arrival-invitation-action"><button id="take-moss-request" class="cove-button cove-button--quiet" aria-describedby="arrival-request-line arrival-page-reward">${controlContent('replay', replay)}</button>
       <span class="arrival-page-reward" id="arrival-page-reward"><span class="arrival-page-icon" aria-hidden="true"></span>Earn a Harbor log page</span></div>
   </section>`;
@@ -79,15 +80,20 @@ export function arrivalMarkup(options: ArrivalOptions) {
   if (!cast.length || cast.length !== level.objective.requiredPassengerIds.length) return '';
   const title = keepsake === 'rue' ? 'Rue’s Lantern' : keepsake === 'moss' ? MOSS_ENTRY_TITLE : 'Everyone home.';
   const art = keepsake === 'moss' ? mossIllustrationMarkup() : keepsake === 'rue' ? lanternIllustrationMarkup() : '';
+  const names = new Intl.ListFormat('en', {style:'long',type:'conjunction'}).format(cast.map(p=>p.name));
+  const onward = options.onward;
+  const next = onward?.scene ? `Next story · ${onward.step}`
+    : onward?.place === 'Journey complete' ? 'Journey complete · rescued coves' : '';
   return `<section id="arrival-content" class="arrival-content${keepsake ? ' arrival-with-keepsake' : ''}${offerRequest ? ' arrival-has-invitation' : ''}" data-keepsake="${keepsake ?? ''}" data-cast-size="${cast.length}" aria-labelledby="dialog-title">
     <button id="cancel" class="arrival-close cove-button cove-button--quiet cove-button--icon" aria-label="Close arrival">${controlContent('close', 'Close arrival')}</button>
     ${art ? `<div class="arrival-keepsake">${art}</div>` : castFigures(cast)}
     <div class="arrival-overview">
-      ${!keepsake && result ? arrivalLanternsMarkup(result) : ''}
-      <header class="arrival-heading"><h2 id="dialog-title">${title}</h2>${keepsake ? '' : `<p>${escapeLabel(level.title)}</p>`}</header>
-      ${keepsake && result ? arrivalLanternsMarkup(result) : ''}
+      <header class="arrival-heading"><h2 id="dialog-title">${title}</h2><p>${keepsake ? `${escapeLabel(names)} are home.` : escapeLabel(level.title)}</p></header>
+      <div class="trip-lamps">${arrivalLanternsMarkup(result)}
+        ${options.best ? `<span id="arrival-prior-best">Previous best · ${options.best.lanterns}/3</span>` : ''}</div>
     </div>
-    <div class="arrival-actions"><button id="${escapeLabel(forward.id)}" class="cove-button cove-button--warm">${controlContent(null, forward.label)}${iconMarkup('next-cove')}</button>
+    <div class="arrival-actions"><button id="${escapeLabel(forward.id)}" class="cove-button cove-button--warm"${next ? ' aria-describedby="arrival-onward"' : ''}>${controlContent(null, forward.label)}${iconMarkup('next-cove')}</button>
+      ${next ? `<p class="arrival-onward" id="arrival-onward">${escapeLabel(next)}</p>` : ''}
       ${requestMissed ? `<button id="retry-moss-request" aria-describedby="arrival-request-line">${controlContent(null, 'Try Moss’s request again')}</button>` : ''}</div>
     ${offerRequest ? mossInvitation(!!keepsake) : ''}
     ${requestMissed ? '<p id="arrival-request-line" class="arrival-retry-line">Moss needs to be at Stone Pier when each rabbit reaches Harbor.</p>' : ''}

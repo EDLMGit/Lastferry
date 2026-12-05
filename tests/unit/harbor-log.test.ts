@@ -43,6 +43,9 @@ describe('Harbor log revisit access', () => {
     const markup = harborLogMarkup({ record, holdingRescued: true, mossEarned: false }, storedBests(), null);
     expect(markup).toContain('1 of 12 coves rescued');
     expect(markup).toContain('id="harbor-take-request"');
+    expect(markup).toContain('Keepsake to earn');
+    expect(markup).toContain('Your Journey stays at Another bell · Bellwater Cove.');
+    expect(markup.indexOf('aria-label="Rescued Journey coves"')).toBeLessThan(markup.indexOf('class="harbor-pages"'));
     expect(markup).toContain(`<blockquote>“${MOSS_REQUEST}”</blockquote>`);
     expect(markup).toContain('data-practice="holding-pier"');
     expect(markup).not.toContain('data-practice="bellwater"');

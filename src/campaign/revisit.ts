@@ -6,6 +6,24 @@ export function canRevisit(coveId: string, record: JourneyRecord | null, firstCr
   return record?.completed.some(id => id === coveId) ?? false;
 }
 
+/** Describe the next screen from the same checkpoint the Continue handler consumes. */
+export function journeyStop(record: JourneyRecord | null) {
+  const sceneId = record ? legacyContinuationScene(record) ??
+    (record.checkpoint.kind === 'scene' ? record.checkpoint.id : null) : 'opening';
+  if (sceneId) {
+    const scene = storyScenes[sceneId];
+    if (sceneId === supperScene)
+      return { place: 'Supper at Harbor', step: scene.title, scene: true };
+    const place = storyCoves.find(entry => entry.id === scene.destination)!.level.title;
+    return { place, step: scene.title, scene: true };
+  }
+  if (record?.checkpoint.kind === 'cove') {
+    const {id} = record.checkpoint;
+    return { place: storyCoves.find(entry => entry.id === id)!.level.title, step: 'From the start of the cove', scene: false };
+  }
+  return { place: 'Journey complete', step: 'View credits', scene: false };
+}
+
 /** Both the button and its handler follow the same accepted Journey checkpoint. */
 export function returnDestination(record: JourneyRecord | null) {
   if (!record) return { kind: 'home', label: 'Return Home' } as const;

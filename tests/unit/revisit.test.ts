@@ -1,10 +1,22 @@
 import { describe, expect, test } from 'vitest';
 import { acknowledgeScene, acceptCove, JourneyProgress, newJourney, type JourneyRecord } from '../../src/campaign/progress';
-import { canRevisit, returnDestination } from '../../src/campaign/revisit';
-import { storyCoves, supperScene } from '../../src/campaign/registry';
+import { canRevisit, journeyStop, returnDestination } from '../../src/campaign/revisit';
+import { storyCoves, storyScenes, supperScene } from '../../src/campaign/registry';
 import { MasteryStore, MASTERY_STORAGE_KEY, resultFor } from '../../src/game/mastery';
 
 describe('earned crossings and Journey destinations', () => {
+  test('the Home and arrival descriptions follow each pending scene, chapter, supper and credits', () => {
+    let record = newJourney();
+    expect(journeyStop(null)).toEqual(journeyStop(record));
+    for (const cove of storyCoves) {
+      expect(journeyStop(record)).toEqual({place:cove.level.title,step:storyScenes[cove.entryScene].title,scene:true});
+      record=acknowledgeScene(record,cove.entryScene);
+      expect(journeyStop(record)).toEqual({place:cove.level.title,step:'From the start of the cove',scene:false});
+      record=acceptCove(record,cove.id,'won');
+    }
+    expect(journeyStop(record)).toMatchObject({place:'Supper at Harbor',step:storyScenes[supperScene].title,scene:true});
+    expect(journeyStop(acknowledgeScene(record,supperScene))).toEqual({place:'Journey complete',step:'View credits',scene:false});
+  });
   const first = acknowledgeScene(newJourney(), 'opening');
   const atBell = acceptCove(first, 'holding-pier', 'won');
   test('only accepted Journey rescues and a standalone earned First Crossing are revisitable', () => {

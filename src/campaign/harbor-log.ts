@@ -4,7 +4,7 @@ import { MOSS_ENTRY_TITLE, MOSS_REQUEST } from '../game/moss-request';
 import { controlContent, escapeLabel, portraitSources } from '../ui/cove-ui';
 import { masteryBadgeMarkup } from '../ui/lanterns';
 import { legacyContinuationScene, type JourneyRecord } from './progress';
-import { canRevisit } from './revisit';
+import { canRevisit, journeyStop } from './revisit';
 import { storyCoves, storyScenes } from './registry';
 import { createCoveStoryPainter } from './story-painter';
 import './harbor-log.css';
@@ -35,7 +35,7 @@ export function paintHarborPictures(container: ParentNode) {
   }
 }
 
-function progressText(record: JourneyRecord | null) {
+export function progressText(record: JourneyRecord | null) {
   return `${record?.completed.length ?? 0} of ${storyCoves.length} coves rescued`;
 }
 
@@ -52,17 +52,13 @@ export function nextHarborDestination(record: JourneyRecord | null) {
 }
 
 export function homeHarborCard(page: HarborPage, best: MasteryResult | null) {
-  if (!page.holdingRescued && !page.mossEarned) return '';
-  return `<button id="home-practice" class="home-harbor-card">
-    ${page.mossEarned ? mossIllustrationMarkup() : lanternIllustrationMarkup()}
-    <span class="home-harbor-copy">
-      <span class="harbor-progress">${progressText(page.record)}</span>
-      <strong>${page.mossEarned ? MOSS_ENTRY_TITLE : 'Rue’s Lantern'}</strong>
-      <span>${page.holdingRescued ? 'Pip, Rue and Moss are home.' : 'Moss had a crossing of his own.'}</span>
-      ${best ? `<span class="home-harbor-best">Holding Pier best · ${best.lanterns} ${best.lanterns === 1 ? 'lantern' : 'lanterns'}</span>` : ''}
-      <span class="home-log-link">Open Harbor log <span aria-hidden="true">→</span></span>
-    </span>
-  </button>`;
+  const memory = page.mossEarned ? MOSS_ENTRY_TITLE : page.holdingRescued ? 'Rue’s Lantern' : '';
+  return `<button id="home-practice" class="home-harbor-card" aria-describedby="home-log-caption">
+    ${memory ? page.mossEarned ? mossIllustrationMarkup() : lanternIllustrationMarkup() : ''}
+    <span class="home-harbor-copy"><strong>Harbor log</strong>
+      <span id="home-log-caption">Rescued coves, keepsakes and requests</span>
+      ${memory ? `<span class="home-harbor-best">${memory}${best ? ` · Holding Pier best ${best.lanterns}/3` : ''}</span>` : ''}
+    </span><span class="log-arrow" aria-hidden="true">›</span></button>`;
 }
 
 function revisitRow(entry: Level, best: MasteryResult | null) {
@@ -79,6 +75,7 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
   const standaloneBest = mastery.best(firstCrossing.id);
   const mayRevisitHolding = canRevisit('holding-pier', page.record, !!standaloneBest);
   const destination = nextHarborDestination(page.record);
+  const saved = journeyStop(page.record);
   const lanternPage = page.holdingRescued ? `<article class="harbor-entry" id="harbor-lantern-page">
     ${lanternIllustrationMarkup()}
     <div class="harbor-entry-copy"><h3>Rue’s Lantern</h3><p>Pip, Rue and Moss are home from Holding Pier.</p>
@@ -90,6 +87,7 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
     <div class="harbor-entry-copy">
       ${page.mossEarned ? `<h3>${MOSS_ENTRY_TITLE}</h3>` : `<div class="harbor-author"><img src="${portraitSources['sheep-wool']}" alt="" width="50" height="50"><h3>Moss’s request</h3></div>`}
       <blockquote>“${MOSS_REQUEST}”</blockquote>
+      ${mayRevisitHolding ? `<p class="request-outcome">${page.mossEarned ? 'Keepsake earned' : 'Keepsake to earn'} · <strong>${MOSS_ENTRY_TITLE}</strong></p><p class="request-return">Your Journey stays at ${escapeLabel(saved.scene ? saved.step+' · '+saved.place : saved.place)}.</p>` : ''}
       ${mayRevisitHolding ? `<button class="cove-button ${page.mossEarned ? 'cove-button--quiet' : 'cove-button--warm'}" id="harbor-take-request">${controlContent('sail', page.mossEarned ? 'Revisit Moss’s request' : 'Take Moss’s request')}</button>` : ''}
     </div>
   </article>` : '';
@@ -103,9 +101,9 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
   return `<header class="harbor-log-head"><div><h2 id="dialog-title" tabindex="-1">Harbor log</h2><p>${progressText(page.record)}${destination ? ` · Next stop · ${escapeLabel(destination)}` : ''}</p></div>
     <button id="journey-title" class="cove-button cove-button--quiet">${controlContent('harbor-home', 'Home')}</button></header>
     ${notices}
-    ${lanternPage || requestPage ? `<div class="harbor-pages">${lanternPage}${requestPage}</div>` : '<p class="harbor-empty">Your first page awaits the rescue at Holding Pier.</p>'}
     ${revisits.length ? `<section class="harbor-practice" aria-label="Rescued Journey coves"><h3>Rescued coves</h3>
-      <div class="harbor-crossings">${revisits.map(cove => revisitRow(cove.level, mastery.best(cove.id))).join('')}</div></section>` : ''}
+      <p>Replay a rescue for lanterns. Your Journey keeps its place.</p><div class="harbor-crossings">${revisits.map(cove => revisitRow(cove.level, mastery.best(cove.id))).join('')}</div></section>` : ''}
+    ${lanternPage || requestPage ? `<h3 class="log-section-title">Keepsakes &amp; requests</h3><div class="harbor-pages">${lanternPage}${requestPage}</div>` : '<div class="harbor-empty"><h3>No rescues yet</h3><p>Bring the neighbors home from Holding Pier to earn your first keepsake and open that cove for replay.</p></div>'}
     ${standaloneBest ? `<section class="harbor-practice" aria-label="Separate crossing"><h3>Separate crossing</h3>
       <div class="harbor-crossings">${revisitRow(firstCrossing, standaloneBest)}</div></section>` : ''}
     ${olderBests.length ? `<section class="harbor-practice"><h3>Earlier lantern bests</h3>

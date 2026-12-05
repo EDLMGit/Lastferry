@@ -15,6 +15,13 @@ export async function ready(page: Page, cove = 'first-crossing') {
   await idle(page);
 }
 export async function activate(page: Page, id: string, touch = false) {
+  const press = async (control: Locator) => { if (touch) await control.tap(); else await control.click(); };
+  if (['home-options', 'home-sound', 'home-new'].includes(id) && !(await page.locator('#'+id).isVisible())) {
+    const menu = page.locator('.home-tools:not([open]) > summary');
+    if (await menu.isVisible()) await press(menu);
+  }
+  if (['view-toggle','back-to-boat','zoom-in','zoom-out'].includes(id) &&
+      await page.locator('#zoom-tools[hidden] #'+id).count()) await press(page.locator('#view-zoom'));
   if (id.startsWith('map-')) {
     const inFrame = await page.locator(`#${id}`).evaluate((element) => {
       const r = element.getBoundingClientRect();
@@ -32,6 +39,9 @@ export async function activate(page: Page, id: string, touch = false) {
     if (!inFrame) await wholeCove(page, touch);
   }
   if ((id === 'board' || id === 'unload' || id === 'open-bridge') && !(await page.locator(`#${id}`).isVisible())) {
+    const passengers=page.locator('#choose-passengers');
+    if(id!=='open-bridge' && await passengers.isVisible()) await press(passengers);
+    if(await page.locator('#'+id).isVisible()) return press(page.locator('#'+id));
     const current = await page.locator('.map-target[aria-current="location"]').getAttribute('id');
     if (!current) throw Error('No current location selector is available');
     await activate(page, current, touch);
@@ -42,8 +52,7 @@ export async function activate(page: Page, id: string, touch = false) {
 export async function wholeCove(page: Page, touch = false) {
   const toggle = page.locator('#view-toggle');
   if ((await toggle.count()) && (await toggle.textContent())?.includes('Whole cove')) {
-    if (touch) await toggle.tap();
-    else await toggle.click();
+    await activate(page, 'view-toggle', touch);
     await page.evaluate(
       () =>
         new Promise<void>((resolve) =>
