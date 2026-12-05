@@ -2569,7 +2569,8 @@ function positionMap() {
       dimensions = { element: name, width: name.offsetWidth, height: name.offsetHeight };
       labelDimensions.set(marker.id, dimensions);
     }
-    return visible ? [{ id: marker.id, group, marker, name, ...dimensions }] : [];
+    const needsLocator = group.dataset.nextFlood === 'true' || !!name.querySelector('.map-waiting');
+    return visible ? [{ id: marker.id, group, marker, name, needsLocator, ...dimensions }] : [];
   }).sort((a, b) => priority(a.id) - priority(b.id));
   const passages: Rectangle[] = [];
   const activeEdge = edgeTo(session.state, emphasis ?? locationSelection ?? '', level)?.id;
@@ -2594,6 +2595,12 @@ function positionMap() {
   for (const { id, group, marker, name } of labels) {
     const rect = labelLayout.get(id);
     group.dataset.labelVisible = String(!!rect);
+    const leader = result.leaders.get(id);
+    if (leader) {
+      name.dataset.leader = leader.side;
+      name.style.setProperty('--leader-x', leader.x + 'px');
+      name.style.setProperty('--leader-height', leader.height + 'px');
+    } else delete name.dataset.leader;
     if (!rect) continue;
     name.style.left = rect.left - marker.bounds.left + 'px';
     name.style.top = rect.top - marker.bounds.top + 'px';

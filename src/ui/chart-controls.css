@@ -16,6 +16,18 @@
 #app .map-name .map-home { display:inline; color:#ffe19b; }
 #app .map-name:has(.map-home) .cove-name { box-shadow:inset 0 -2px #cdb374; }
 #app .map-waiting { display:block; font-size:12px; line-height:1.15; font-weight:500; color:#f3ddb0; white-space:nowrap; padding-bottom:1px; }
+.map-name[data-leader]::before {
+  content: '';
+  position: absolute;
+  left: var(--leader-x);
+  height: var(--leader-height);
+  width: 1px;
+  background: #e6ca8e;
+  box-shadow: 1px 0 #123841;
+  pointer-events: none;
+}
+.map-name[data-leader='above']::before { bottom: 100%; }
+.map-name[data-leader='below']::before { top: 100%; }
 @media(max-width:580px) {
   #app .tools #menu, #app .tools #view-zoom { flex-direction:column; gap:1px; min-height:44px; padding:4px 6px; font-size:12px; }
   #app .tools #menu .cove-glyph,#app .tools #view-zoom .cove-glyph { width:16px; height:16px; }

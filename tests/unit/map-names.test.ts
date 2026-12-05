@@ -53,3 +53,23 @@ test('a current name can sit beside the hull at the bottom edge on short phones'
   expect(overlaps(hull, name, 2)).toBe(false);
   expect(name.bottom).toBeLessThanOrEqual(312);
 });
+
+test('a waiting landing may use clear water beyond the buoy without moving its name or stealing its target', () => {
+  const phone = {left:0,top:0,right:390,bottom:844};
+  const points = endpointTargets([{id:'landing',x:335,y:394},{id:'buoy',x:308,y:452}]);
+  const sizes = [{id:'landing',width:133,height:36},{id:'buoy',width:80,height:20}];
+  const subjects = [{left:0,top:0,right:390,bottom:400}];
+  const original = placeCoveNames(sizes,points,phone,subjects,new Map());
+  expect(original.placed.has('landing')).toBe(false);
+  const named = [{...sizes[0],needsLocator:true},sizes[1]];
+  const result = placeCoveNames(named,points,phone,subjects,new Map());
+  expect(result.placed.get('buoy')).toEqual(original.placed.get('buoy'));
+  expect(result.leaders.get('landing')?.side).toBe('above');
+  const landing = result.placed.get('landing')!;
+  expect(landing.top).toBeGreaterThan(points[1].bounds.bottom+2);
+  expect(overlaps(landing,result.placed.get('buoy')!,2)).toBe(false);
+  const crossing = {left:334,top:416,right:336,bottom:421};
+  const blocked = placeCoveNames(named,points,phone,[...subjects,crossing],new Map());
+  expect(blocked.placed.has('landing')).toBe(false);
+  expect(blocked.leaders.has('landing')).toBe(false);
+});

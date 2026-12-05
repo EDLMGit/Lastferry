@@ -60,13 +60,14 @@ export function placeCoveTargets(points: Endpoint[], bounds: Rectangle, chrome: 
   });
 }
 
-export type MapName = { id: string; width: number; height: number };
+export type MapName = { id: string; width: number; height: number; needsLocator?: boolean };
 export function placeCoveNames(
   names: MapName[], targets: EndpointTarget[], bounds: Rectangle, obstacles: Rectangle[],
   previous: Map<string, number>, passage: Rectangle[] = [],
 ) {
   const placed = new Map<string, Rectangle>();
   const anchors = new Map<string, number>();
+  const leaders = new Map<string, { side: 'above' | 'below'; x: number; height: number }>();
   for (const { id, width, height } of names) {
     const target = targets.find(t => t.id === id);
     if (!target) continue;
@@ -103,5 +104,31 @@ export function placeCoveNames(
       anchors.set(id, index);
     }
   }
-  return { placed, anchors };
+  // Only an occupied or threatened landing gets a second attempt. Preserve
+  // every first-pass caption and touch target, including the next waypoint.
+  const stems: Rectangle[] = [];
+  for (const { id, width, height, needsLocator } of names) {
+    if (!needsLocator || placed.has(id) || width > bounds.right - bounds.left) continue;
+    const target = targets.find(t => t.id === id);
+    if (!target) continue;
+    const { x, y } = target;
+    const avoided = [...obstacles, ...passage, ...targets.filter(t => t !== target).map(t => t.bounds),
+      ...placed.values(), ...stems];
+    search: for (const distance of [48, 56, 64, 72, 80, 88, 96]) {
+      for (const sign of [1, -1]) for (const align of [.5, .85, .15]) {
+        const left = Math.max(bounds.left, Math.min(bounds.right - width, x - width * align));
+        if (x < left + 3 || x > left + width - 3) continue;
+        const end = y + sign * distance, start = y + sign * 13;
+        const top = sign === 1 ? end : end - height;
+        const rect = { left, top, right: left + width, bottom: top + height };
+        const stem = { left: x - .5, right: x + .5, top: Math.min(start, end), bottom: Math.max(start, end) };
+        if (!fits(rect,bounds) || avoided.some(r => overlaps(r,rect,2) || overlaps(r,stem,2))) continue;
+        placed.set(id,rect);
+        leaders.set(id,{side:sign === 1 ? 'above' : 'below', x:x - left, height:distance - 13});
+        stems.push(stem);
+        break search;
+      }
+    }
+  }
+  return { placed, anchors, leaders };
 }
