@@ -2788,6 +2788,9 @@ function dismissMapInspection() {
   if (!$('crossing-details').hidden) {
     toggleStatus(false);
     $('load-toggle').focus({ preventScroll: true });
+  } else if (choosingRoute) {
+    clearLocation();
+    $('choose-sail').focus({ preventScroll: true });
   } else if (locationSelection && locationDetails) {
     $('location-details').click();
     $('location-details').focus({ preventScroll: true });
