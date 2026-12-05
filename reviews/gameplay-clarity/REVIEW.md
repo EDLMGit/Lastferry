@@ -1,6 +1,6 @@
 # Gameplay clarity on the original playtest
 
-[Download the browser candidate](last-ferry-gameplay-clarity.zip) · [File hashes](build.json) · [Game source](https://github.com/EDLMGit/Lastferry/commit/a7821ab8294cbf092d449864ea1a190f1fb152c5) · [Draft PR #1](https://github.com/EDLMGit/Lastferry/pull/1)
+[Download the browser candidate](last-ferry-gameplay-clarity.zip) · [File hashes](build.json) · [Game source](https://github.com/EDLMGit/Lastferry/commit/204cf5a3303adaecd92138ce90c6dd9f63a84f68) · [Draft PR #1](https://github.com/EDLMGit/Lastferry/pull/1)
 
 Unzip the download, serve its directory with `python -m http.server 8000`, and open `http://localhost:8000`. A new local origin starts its own captain. The original private Site remains on version 32 pending review. No skiff code, reward tiers or saves from PR #2 were imported.
 
@@ -32,7 +32,7 @@ At small sizes a place name can be omitted from the water when it would cover a 
 
 ## What changed during play review
 
-The first integrated overview brought the waiting groups onscreen, but several landing names disappeared at the edge. The final layout tries an extra row and keeps names of threatened and occupied landings ahead of transit stops. It also names neighbors beneath a landing where space permits. Checking the Map menu exposed a missing roster in an intermediate bundle. The download includes working locators for the ferry, home and occupied landings.
+The first overview brought the waiting groups onscreen, but in portrait the two early threatened landings still lost their names beside a buoy. In the final openings, a thin line connects Rabbit Pier to “Pip and Rue waiting” and Low Pier to “Tansy and Lark waiting”. Both buoy labels and their touch targets stay clear. Where a label would cover a passenger or intercept another stop, Map lists the ferry, home and occupied landings. An earlier build opened Map without its roster. This was caught during play and fixed before handoff.
 
 Fast taps also exposed a real input problem. On Chromium, tapping Passengers and then Board nearby could give the second click a double-click count. The old guard discarded it even though the captain had chosen a different control. The corrected guard distinguishes the receiving control and retains the protection against repeat commitments. [Input regression and measurements](DECISIONS.md).
 

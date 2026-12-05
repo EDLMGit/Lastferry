@@ -43,6 +43,15 @@ for (const [view,w,h] of [['portrait',390,844],['landscape',780,320],['desktop',
         writeFileSync(join(dir,c.id+'.json'),JSON.stringify({browser:browser.version(),viewport:[w,h],sha256:hash,turn:0,...info},null,2)+'\n');
       }
       if(all){
+        if(view==='portrait' && (c.id==='holding-pier'||c.id==='bellwater')){
+          const warning=c.id==='holding-pier'?'rabbit-pier':'low-pier';
+          const neighbor=c.id==='holding-pier'?'shallows':'east-buoy';
+          await expect(p.locator('#stop-'+warning)).toHaveAttribute('data-label-visible','true');
+          await expect(p.locator('#stop-'+neighbor)).toHaveAttribute('data-label-visible','true');
+          const label=await p.locator('#stop-'+warning+' .map-name').boundingBox();
+          const hit=await p.locator('#stop-'+neighbor+' .map-hit').boundingBox();
+          expect(label && hit && (label.y>=hit.y+hit.height || label.y+label.height<=hit.y || label.x>=hit.x+hit.width || label.x+label.width<=hit.x)).toBe(true);
+        }
         const matrix=()=>p.evaluate(()=>(window as unknown as {readClarityCamera:()=>number[]}).readClarityCamera());
         const initialCamera=await matrix();
         await expect(p.locator('#load-toggle')).toContainText('Bring');
