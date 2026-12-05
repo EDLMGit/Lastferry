@@ -214,6 +214,26 @@
 .rescue-crew {
   color: #eff5e5;
 }
+.rescue-crew small {
+  margin-left: auto;
+  padding-left: 4px;
+  border-left: 1px solid #aeb8a16b;
+  color: #ffe4ab;
+  font:
+    500 12px/1.1 'Segoe UI',
+    sans-serif;
+}
+.depth-reading .depth-mark {
+  width: 28px;
+  height: 28px;
+}
+.depth-reading .depth-mark::before {
+  background: repeating-linear-gradient(to top, #c0cab5 0 1px, transparent 1px var(--depth-step))
+    right/5px 100% no-repeat #12343b;
+}
+.depth-reading .depth-waterline {
+  background-color: #75b1ad;
+}
 .rescue-crew .deck-plan {
   width: 45px;
   height: 20px;

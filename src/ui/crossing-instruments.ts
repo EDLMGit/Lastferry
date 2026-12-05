@@ -40,10 +40,13 @@ export function ferryInstrument(state: State, level: Level, request = false) {
   const waterReading = `Boat needs depth ${needed}. Water here is ${water} deep.`;
   const summary = `${goal} to ${destination}. ${rescued} of ${total} home. ${spaceReading} ${crew}. ${waterReading} Find neighbors and inspect the map.`;
   const compactCrew = state.aboard.length <= 2 ? crew : `${state.aboard.length} aboard`;
+  const waiting = Object.values(state.waitingByPier).reduce((sum, ids) => sum + ids.length, 0);
   const markup =
     `<span class="rescue-goal">${iconMarkup('harbor-home')}<strong>${escapeLabel(goal)}</strong></span>` +
     `<span class="rescue-progress">${escapeLabel(destination)} <b>${rescued}/${total} home</b></span>` +
-    `<span class="rescue-crew">${deckPlan(load, capacity)} <span>${escapeLabel(compactCrew)}</span></span>` +
+    `<span class="rescue-crew">${deckPlan(load, capacity)} <span>${escapeLabel(compactCrew)}</span>` +
+    (waiting ? `<small>${waiting} waiting ›</small>` : '') +
+    '</span>' +
     (request ? '<span class="request-goal">Moss’s request · rabbits home first</span>' : '');
   const details =
     `<strong id="boat-summary">${spaceReading}</strong><span class="gauge-crew">${escapeLabel(crew)}</span><span class="berth-reading">${depthMark(needed, water)} ${escapeLabel(nodeName(state.boatNodeId, level))} · hull ${needed} / berth ${water}</span>` +
