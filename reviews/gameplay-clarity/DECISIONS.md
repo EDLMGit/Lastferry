@@ -4,6 +4,8 @@ The [untouched Holding Pier](before/portrait/holding-pier.png) had a prominent *
 
 The ferry sign now gives the rescue goal, destination, progress, occupied deck slots and aboard/waiting roles. Opening it lists waiting neighbors by landing with a locator for each group. The countdown identifies the next occupied landing, winch or reversing current. The captain can open the full forecast and locate its threatened landing.
 
+In the final portrait openings, [Rabbit Pier](after/portrait/holding-pier.png) names Pip and Rue, and [Low Pier](after/portrait/bellwater.png) names Tansy and Lark. A thin line connects each displaced name to its landing. Shallows and East Buoy keep their own labels.
+
 At rest, **Sail**, **Passengers** and **Wait · 1 action** share the decision area. **Open bridge** appears at its signal while the winch is dry and the bridge closed. Picking a passage from the list or tapping it on the chart opens the same free inspection. A disabled sail shows the limiting fact. Returning to the other routes, changing passengers or closing the inspection costs no action.
 
 | Played situation | Portrait | Short landscape |
@@ -22,4 +24,4 @@ Two [ordinary touch observations](decisions/previous-rapid-input.json) on an ear
 
 The [corrected input check](decisions/rapid-input.json) uses Chromium’s pointer protocol to reproduce the observed click count without depending on machine speed. Opening Board spends zero actions. After closing the chooser by keyboard, repeating Board with the same count leaves it closed. Accepting Sail to Harbor after selecting that passage spends one action. Each observed click is trusted and has a count of two.
 
-The accompanying JSON records each screenshot’s size, browser, action count and hashes of the image, production script and stylesheet. These stills use touch-emulated Chromium on Windows with Reduced Motion enabled. Both crossings and transfers use normal controls. The main review links separate footage at ordinary speed and separate iPhone evidence. [Game source](https://github.com/EDLMGit/Lastferry/commit/a7821ab8294cbf092d449864ea1a190f1fb152c5) · [Reproducible browser checks](../../tests/e2e/gameplay-clarity-decisions.spec.ts) · [Instrument checks](../../tests/unit/cove-decisions.test.ts)
+The accompanying JSON records each screenshot’s size, browser, action count and hashes of the image, production script and stylesheet. These stills use touch-emulated Chromium on Windows with Reduced Motion enabled. Both crossings and transfers use normal controls. The main review links separate footage at ordinary speed and separate iPhone evidence. [Game source](https://github.com/EDLMGit/Lastferry/commit/204cf5a3303adaecd92138ce90c6dd9f63a84f68) · [Reproducible browser checks](../../tests/e2e/gameplay-clarity-decisions.spec.ts) · [Instrument checks](../../tests/unit/cove-decisions.test.ts)
