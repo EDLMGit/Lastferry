@@ -2,7 +2,7 @@
 
 [Watch the ordinary-speed crossing excerpt with the game’s sound](wait-bridge-tide.mp4) · [Capture information](media.json) · [Complete action and checkpoint record](run.json)
 
-The images and film use the [Map locator build at e0b85a8](https://github.com/EDLMGit/Lastferry/commit/e0b85a8d958b5512dbceb29eeff8ff38ea724bfb). The excerpt lasts 38.096 seconds. All 318 delivered compositor frames were decoded in time order. It retains capture stalls on the Windows host, including one interval of 1.550 seconds.
+The images and film use the [release source at a7821ab](https://github.com/EDLMGit/Lastferry/commit/a7821ab8294cbf092d449864ea1a190f1fb152c5). The excerpt lasts 49.906 seconds. All 400 delivered compositor frames were decoded in time order. It retains capture stalls on the Windows host, including one interval of 2.050 seconds.
 
 The captain starts at Home with the nine preceding chapters complete and Lantern Reach saved at turn zero. The test supplies that valid starting record once. From **Continue** onward it uses the visible buttons, passage choices, passenger lists and Undo. An independent production reducer computes the turn, tide, current stop and outcome expected at each step. The game runs its ordinary production bundle with the developer game API absent.
 
