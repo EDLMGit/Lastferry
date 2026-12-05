@@ -13,7 +13,7 @@ Both sets of pictures include the Safari toolbar and the full iPhone screen. The
 | Fresh Home | [Play](../../ios-playtest/native/01-home.jpg) | [Holding Pier, Journey progress and Play](01-home.jpg) |
 | Holding Pier after letting Moss ashore | [Portrait](../../ios-playtest/native/02-holding-portrait.jpg) | [Objective, waiting crew and next decision](02-holding-portrait.jpg) |
 | Rotate during the same rescue | [Landscape](../../ios-playtest/native/03-holding-landscape.jpg) | [Landscape](03-holding-landscape.jpg) · [Returned portrait](04-holding-returned-portrait.jpg) |
-| First accepted rescue, before continuing | [Rue’s Lantern](../../ios-playtest/native/05-rues-lantern.jpg) | [Pip, Rue and Moss home with three lanterns](05-rues-lantern.jpg) |
+| First rescue, before accepting the result | [Rue’s Lantern](../../ios-playtest/native/05-rues-lantern.jpg) | [Pip, Rue and Moss home with three lanterns](05-rues-lantern.jpg) |
 | Home after closing Safari | [Saved Home](../../ios-playtest/native/06-saved-home.jpg) | [Bellwater with Continue above Harbor log](06-saved-home.jpg) |
 | Continue after restarting Safari | [Bellwater](../../ios-playtest/native/07-restored-bellwater.jpg) | [Bellwater turn zero](07-restored-bellwater.jpg) |
 
