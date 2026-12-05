@@ -1038,14 +1038,14 @@ export class World {
     this.reframeView();
     this.onViewChange();
   }
-  frameLocation(id: string) {
+  frameLocation(id: string, requested = false) {
     if (this.viewMode === 'overview' || this.viewLocation === id || this.transition) return;
     const node = this.level.nodes.find((node) => node.id === id);
     if (!node) return;
     const screen = this.project(node.positionXZ),
       usable = this.measuredUsable ?? this.usableRectangle();
     if (
-      screen.x >= usable.left &&
+      !requested && screen.x >= usable.left &&
       screen.x <= usable.right &&
       screen.y >= usable.top &&
       screen.y <= usable.bottom

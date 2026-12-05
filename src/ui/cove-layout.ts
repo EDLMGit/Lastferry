@@ -81,6 +81,15 @@ export function placeCoveNames(
       [x + gap, y - height / 10], [x - width - gap, y - height / 10],
       [x + gap, y - height * 9 / 10], [x - width - gap, y - height * 9 / 10],
     ];
+    // A long landing name at either screen edge can still sit beside its stop.
+    // Offer a second row when a waiting group or another hit area occupies
+    // the first. Keep touch targets and subjects clear as for every other slot.
+    for (const distance of [gap, 26, 38]) {
+      for (const left of [x-width/2, x-width*.85, x-width*.15]) {
+        const fitX = Math.max(bounds.left,Math.min(bounds.right-width,left));
+        positions.push([fitX,y+distance],[fitX,y-height-distance]);
+      }
+    }
     const avoided = [...obstacles, ...neighbors, ...placed.values()];
     let bestCost = Infinity;
     for (const [index, [left, top]] of positions.entries()) {

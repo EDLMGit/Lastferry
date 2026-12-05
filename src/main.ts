@@ -5,12 +5,12 @@ import './ui/view-controls.css';
 import './ui/mobile-map-controls.css';
 import './ui/crossing-instruments.css';
 import { ferryInstrument, tideInstrument } from './ui/crossing-instruments';
-import { besideOwner, atScreenEdge, edgeObstructions } from './ui/owned-control';
 import { nextWaterChange } from './game/rescue-facts';
 import { waterlineMark } from './ui/tide-mark';
 import './ui/tide-mark.css';
 import {
   controlContent,
+  escapeLabel,
   iconMarkup,
   passengerChoiceContent,
   observePassengerPortraits,
@@ -81,15 +81,17 @@ import {
 } from './campaign/progress';
 import { StoryPresentation, restoredHarbor } from './campaign/presentation';
 import { StoryView } from './campaign/story-view';
-import { canRevisit, returnDestination } from './campaign/revisit';
+import { canRevisit, journeyStop, returnDestination } from './campaign/revisit';
 import './campaign/story.css';
 
 import './campaign/home.css';
-import { harborLogMarkup, homeHarborCard, nextHarborDestination, paintHarborPictures } from './campaign/harbor-log';
+import { harborLogMarkup, homeHarborCard, progressText, paintHarborPictures } from './campaign/harbor-log';
 
 import { transferFacts, transferReceipt } from './ui/transfer';
-import { boardingReading, depthReading, readingMarkup } from './ui/depth-reading';
+import { boardingReading, depthMark, depthReading, readingMarkup } from './ui/depth-reading';
 import './ui/depth-reading.css';
+import './ui/decision.css';
+import './ui/chart-controls.css';
 
 const qaBuild = import.meta.env.VITE_LAST_FERRY_QA === '1';
 const journey = new JourneyProgress();
@@ -144,6 +146,16 @@ function clearReceipt() {
 }
 
 const $ = (id: string) => document.getElementById(id)!;
+const helm = document.createElement('section');
+helm.id = 'helm';
+helm.setAttribute('aria-label', 'Ferry decisions');
+helm.innerHTML = '<div id="decision"><div id="action-tabs"><span id="helm-place"></span><nav aria-label="Choose an action"><button id="choose-sail"></button><button id="choose-passengers"></button></nav></div><nav id="route-choices" aria-label="Choose a passage" hidden></nav></div>';
+$('seascape').append(helm);
+helm.prepend($('status-toggle'));
+$('decision').append($('local-context'), $('dock-actions'));
+$('action-tabs').querySelector('nav')!.append($('wait'));
+setControl($('choose-sail'), 'sail', 'Sail');
+setControl($('choose-passengers'), 'board', 'Passengers');
 for (const [id, icon, label] of [
   ['undo', 'undo', 'Undo'],
   ['wait', 'wait', 'Wait'],
@@ -174,12 +186,13 @@ const viewControls = document.createElement('nav');
 viewControls.className = 'view-controls';
 viewControls.setAttribute('aria-label', 'Cove view');
 viewControls.innerHTML =
-  '<button id="view-toggle" aria-pressed="false">Whole cove</button><button id="view-zoom" aria-label="Adjust map zoom" aria-expanded="false" aria-controls="zoom-tools">Zoom</button><button id="back-to-boat" hidden>Back to boat</button><div id="zoom-tools" role="group" aria-label="Map zoom" hidden><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level" aria-live="polite"></output><button id="zoom-in" aria-label="Zoom in">+</button></div>';
-$('seascape').append(viewControls);
-setControl($('view-zoom'), null, 'Zoom');
+  '<button id="view-zoom" aria-label="Map and views" aria-expanded="false" aria-controls="zoom-tools">Map</button><section id="zoom-tools" aria-label="Cove map" hidden><strong>Cove map</strong><div class="chart-scale"><button id="view-toggle" aria-pressed="false">Whole cove</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level" aria-live="polite"></output><button id="zoom-in" aria-label="Zoom in">+</button></div><div id="chart-locations"></div><button id="back-to-boat" hidden>Back to ferry</button></section>';
+$('menu').before(viewControls);
+setControl($('view-zoom'), 'whole-cove', 'Map');
+setControl($('menu'), 'menu', 'Menu');
 setControl($('zoom-in'), null, '+');
 setControl($('zoom-out'), null, '−');
-setControl($('back-to-boat'), 'back-to-boat', 'Back to boat');
+setControl($('back-to-boat'), 'back-to-boat', 'Back to ferry');
 $('seascape').querySelector('.portrait-note')?.remove();
 const viewNotice = document.createElement('p');
 viewNotice.id = 'view-notice';
@@ -219,6 +232,7 @@ type SoundIntent = 'enable' | 'retry' | 'mute';
 let soundIntent: { control: HTMLElement; intent: SoundIntent } | null = null;
 let viewFence: { x: number; y: number; until: number } | null = null;
 let locationSelection: string | null = null;
+let choosingRoute = false;
 let locationDetails = false;
 let emphasis: string | undefined;
 let selectionOrigin: { x: number; y: number } | null = null;
@@ -247,8 +261,6 @@ let viewport = visibleViewport(window.visualViewport, innerWidth, innerHeight);
 let safeBounds: Rectangle = viewport;
 let usableBounds: Rectangle = viewport;
 let overviewObstaclesKey = '';
-let instrumentLayoutKey = '';
-let instrumentViewportKey = '';
 let closingFence: {
   rect: DOMRect;
   until: number;
@@ -423,16 +435,23 @@ function showHome(focusId?: string) {
         ? 'New journey'
         : 'Play';
 
-  const notice = snapshot?.record ? homeCheckpointNotice(snapshot.record, newEntry) : '';
+  const notice = snapshot?.record && newEntry ? homeCheckpointNotice(snapshot.record, newEntry) : '';
   const page = harborPage();
   const card = homeHarborCard(page, mastery.best('holding-pier'));
-  const destination = checkpoint?.kind === 'scene' && !newEntry ? nextHarborDestination(page.record) : null;
+  const stop = journeyStop(page.record);
 
   homeSurface.innerHTML = `<header id="home-title"><h1>Last Ferry</h1><p>The Long Tide</p></header>
-    <nav id="home-menu" aria-label="Home"><p class="home-notice">${destination ? `Next · ${destination}<br>` : ''}${notice}${snapshot && !snapshot.persistent ? ' Progress lasts only for this visit.' : ''}${snapshot?.issue && (invalid || newEntry) ? ` ${snapshot.issue}` : ''}</p>
-    <button id="home-play">${label}</button><div class="home-secondary"><button id="home-options">Options</button>${card ? '' : '<button id="home-practice">Harbor log</button>'}</div>
-    <div class="home-secondary"><button id="home-sound"></button>${checkpoint ? '<button id="home-new">New journey</button>' : ''}</div>
-    ${masteryNotice()}${harborEntries.issue ? `<p class="mastery-notice" role="status">${harborEntries.issue}</p>` : ''}</nav>${card}`;
+    <nav id="home-menu" aria-label="Home">
+      <section class="home-passage" aria-labelledby="home-route">
+        <p id="home-progress"><span>Your Journey</span> · ${progressText(page.record)}</p>
+        <h2 id="home-route">${escapeLabel(stop.place)}</h2>
+        <p class="home-step">${stop.scene ? 'Story · ' : ''}${escapeLabel(stop.step)}</p>
+        <button id="home-play" aria-describedby="home-route home-progress">${label}</button>
+      </section>
+      ${card}
+      <details class="home-tools"><summary>Menu</summary><div class="home-secondary"><button id="home-options">Options</button><button id="home-sound"></button>${checkpoint ? '<button id="home-new">New journey</button>' : ''}</div></details>
+      <p class="home-notice">${notice}${snapshot && !snapshot.persistent ? ' Progress lasts only for this visit.' : ''}${snapshot?.issue && (invalid || newEntry) ? ` ${snapshot.issue}` : ''}</p>
+      ${masteryNotice()}${harborEntries.issue ? `<p class="mastery-notice" role="status">${harborEntries.issue}</p>` : ''}</nav>`;
   paintHarborPictures(homeSurface);
 
   for (const button of homeSurface.querySelectorAll<HTMLButtonElement>('button:not(.home-harbor-card)'))
@@ -466,6 +485,8 @@ function showHome(focusId?: string) {
 
   flushLayout();
 
+  if (focusId && ['home-new','home-options','home-sound'].includes(focusId))
+    homeSurface.querySelector('details')!.open = true;
   if (focusId || keyboardInput)
     ($(focusId ?? 'home-play') ?? $('home-play')).focus({ preventScroll: true });
 }
@@ -568,6 +589,7 @@ function startPlayable(next: typeof level, story: boolean, mossRequest = false) 
   setHomeVisible(false);
 
   mountCove(next);
+  world.setViewMode('overview');
   keepRescue(departing);
   world.setReducedMotion(motion.reduced);
   if (!keyboardInput && lastPointer)
@@ -716,6 +738,7 @@ function mountCove(next: typeof level) {
   bindCanvas();
   panPointer = null;
   suppressPanClick = false;
+  choosingRoute = false;
   locationSelection = null;
   locationDetails = false;
   selectionOrigin = null;
@@ -767,8 +790,6 @@ function renderJourneyDialog() {
     $('journey-title').onclick = returnToJourneyTitle;
     const request = $('harbor-take-request');
     if (request) request.onclick = () => startRevisit(holdingPier, true);
-    const replay = $('harbor-replay-holding');
-    if (replay) replay.onclick = () => startRevisit(holdingPier);
     for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-practice]'))
       button.onclick = () => startRevisit(practiceCoves.find(entry => entry.id === button.dataset.practice)!);
     return;
@@ -922,7 +943,7 @@ function renderSound() {
     sound.muted || playback.running ? label : playback.requested ? 'Retry' : 'Sound';
   setControl(control, icon, compactLabel, 'quiet', sound.muted || playback.running);
 
-  for (const settings of [$('settings-sound'), $('home-sound'), $('story-sound')]) {
+  for (const settings of [$('settings-sound'), $('menu-sound'), $('home-sound'), $('story-sound')]) {
     if (settings) {
       setControl(settings, icon, label);
 
@@ -967,7 +988,7 @@ function toggleSound(event: MouseEvent) {
 function audioControl(target: EventTarget | null) {
   return target instanceof Element
     ? target.closest<HTMLElement>(
-        '#sound-toggle, #settings-sound, #settings-mute, #home-sound, #story-sound',
+        '#sound-toggle, #menu-sound, #settings-sound, #settings-mute, #home-sound, #story-sound',
       )
     : null;
 }
@@ -1079,7 +1100,7 @@ function toggleFullscreen(event: MouseEvent) {
 function renderView() {
   const view = world.viewStatus();
   const toggle = $('view-toggle'),
-    label = view.mode === 'overview' ? 'Play view' : 'Whole cove',
+    label = view.mode === 'overview' ? 'Ferry view' : 'Whole cove',
     pressed = String(view.mode === 'overview'),
     back = $('back-to-boat'),
     hideBack = !view.canReturnToBoat;
@@ -1139,6 +1160,12 @@ function updateViewport() {
     bottom: inset('bottom'),
   });
   usableBounds = safeBounds;
+  if (!journeySurface()) {
+    // Keep an unchanging strip for the helm. Opening a route or passenger
+    // chooser must never zoom or pan the cove beneath the captain's finger.
+    const helmHeight = width <= 580 ? 132 : 80;
+    usableBounds = { ...safeBounds, bottom: Math.max(safeBounds.top + 130, safeBounds.bottom - helmHeight) };
+  }
 
   if (app.classList.contains('home-screen')) {
     const menu = $('home-menu').getBoundingClientRect();
@@ -1319,6 +1346,7 @@ function openDialog(next: DialogMode, action?: Action, trigger?: string) {
   }
   renderDialog();
   dialog.showModal();
+  $('decision').hidden = true;
   $('local-context').hidden = true;
   $('local-context').inert = true;
   $('dock-actions').hidden = true;
@@ -1450,9 +1478,9 @@ function renderDialog() {
         ? `<div class="passenger-options${level.id === 'reef-return' && ids.length === 4 ? ' reef-manifest' : ''}" role="group" aria-label="Passenger selection">${ids.map((id) => `<button id="passenger-${id}" class="cove-choice" aria-pressed="${a.passengerIds.includes(id)}">${passengerChoiceContent(passengerNames[id].split(' ·')[0], level.passengers.find((p) => p.id === id)!.slots, resolvePassengerAppearance(level, id)?.portraitKey ?? null)}</button>`).join('')}</div>`
         : '';
     const reading = transfer ? readingMarkup(depthReading(s, level, a)) : '';
-    const requirement = text.error ?? (transfer ? '' : text.requirement);
+    const requirement = text.error ?? (transfer || a.type === 'wait' ? '' : text.requirement);
     $('dialog-content').innerHTML =
-      `${header(transfer ? (a.type === 'board' ? 'Board passengers' : p?.isDeliveryPier ? 'Bring passengers home' : 'Let passengers ashore') : actionLabel(s, a, level), `${nodeNames[a.type === 'move' ? a.to : s.boatNodeId]} · inspection is free`)}<div id="preview" class="dialog-body ${proposed.error || (tips.enabled && proposed.state.status === 'lost') ? 'warning' : ''}" aria-live="polite" aria-atomic="true">${choices}${reading}${requirement ? `<p class="${transfer ? 'transfer-error' : 'requirement'}">${requirement}</p>` : ''}${(transfer ? transfer.detail : text.consequence) ? `<p class="consequence">${transfer ? transfer.detail : text.consequence}</p>` : ''}${!proposed.error && !transfer ? `<p class="preview-result">After this action: Boat ${load(proposed.state, level)}/${level.rules.capacity} spaces · tide ${proposed.state.tideLevel}${s.tideLevel !== proposed.state.tideLevel ? ` (now ${s.tideLevel})` : ''}</p>` : ''}</div><footer class="dialog-footer"><button id="commit" ${proposed.error ? 'disabled' : ''}>${proposed.error ? 'Action unavailable' : transfer ? `${transfer.label} · 1 action` : a.type === 'open-bridge' ? 'Open bridge · 1 action' : 'Confirm · 1 action'}</button></footer>`;
+      `${header(transfer ? (a.type === 'board' ? 'Board passengers' : p?.isDeliveryPier ? 'Bring passengers home' : 'Let passengers ashore') : actionLabel(s, a, level), `${nodeNames[a.type === 'move' ? a.to : s.boatNodeId]} · inspection is free`)}<div id="preview" class="dialog-body ${proposed.error || (tips.enabled && proposed.state.status === 'lost') ? 'warning' : ''}" aria-live="polite" aria-atomic="true">${choices}${reading}${requirement ? `<p class="${transfer ? 'transfer-error' : 'requirement'}">${requirement}</p>` : ''}${(transfer ? transfer.detail : text.consequence) ? `<p class="consequence">${transfer ? transfer.detail : text.consequence}</p>` : ''}${!proposed.error && !transfer ? `<p class="preview-result">After this action: Boat ${load(proposed.state, level)}/${level.rules.capacity} spaces · tide ${proposed.state.tideLevel}${s.tideLevel !== proposed.state.tideLevel ? ` (now ${s.tideLevel})` : ''}</p>` : ''}</div><footer class="dialog-footer"><button id="commit" ${proposed.error ? 'disabled' : ''}>${proposed.error ? 'Action unavailable' : transfer ? `${transfer.label} · 1 action` : a.type === 'open-bridge' ? 'Open bridge · 1 action' : a.type === 'wait' ? 'Wait · 1 action' : 'Confirm · 1 action'}</button></footer>`;
 
     if (a.type === 'board' || a.type === 'unload')
       for (const id of ids)
@@ -1481,7 +1509,7 @@ function renderDialog() {
   } else if (mode === 'forecast') {
     const f = forecastCopy(s, level);
     const change = nextWaterChange(s, level);
-    const findLandings = change?.landings.map(pier =>
+    const findLandings = change?.landings.filter(pier => pier.waiting.length || pier.winch).map(pier =>
       `<button type="button" class="forecast-place" data-find-pier="${pier.nodeId}">${waterlineMark()} Find ${pier.name}</button>`
     ).join('') ?? '';
     const berths = f.shoalBerths.map(berth =>
@@ -1514,9 +1542,12 @@ function renderDialog() {
       )
       .join('; ');
     $('dialog-content').innerHTML =
-      `${header('Crossing menu')}<div class="dialog-body menu-body">${s.status === 'won' ? '<button id="return-arrival">Return to arrival</button>' : ''}<div class="menu-actions"><button id="restart">Restart crossing</button><button id="settings">Settings</button></div>${qaPicker}<details id="help-details"><summary>How to play · actions and depth</summary><p>${actionCostCopy(level)}</p><p>Select a named place, island, pier or landmark to see its options for free. Choose Sail to travel one passage. Select the ferry for its current place. A named single-passenger action acts directly. For several passengers, choose names in the nearby chooser, then use its named action. Select your current place for free transfer details. The chooser shows the selected load and depth. Tips in Settings adds predicted outcomes and warnings before losing actions. Tips starts Off. Route depths, currents, pier deadlines and the forecast are always available.</p><p>Boat depth needed: ${draftBandsCopy(level)}. ${passengerCosts}. A passage must be at least as deep as the boat needs.</p><p>Boarding and unloading happen before the tide rises. Use the status button for the tide and pier forecast. Undo earlier actions or restart to recover from a losing plan.</p><p>Tab and Shift+Tab move between controls; Enter or Space activates them. Escape closes a dialog first; press it again to close the location card. Selection never spends an action.</p></details></div>`;
+      `${header('Crossing menu')}<div class="dialog-body menu-body">${s.status === 'won' ? '<button id="return-arrival">Return to arrival</button>' : ''}<div class="menu-actions"><button id="restart">Restart crossing</button><button id="settings">Settings</button></div>${qaPicker}<details id="help-details"><summary>How to play · actions and depth</summary><p>${actionCostCopy(level)}</p><p>Sail lists the passages from your ferry. Select one to compare its water with your hull and see the cost. You can also select a place on the map. Passengers shows who can board, step ashore or come home at this landing. Use Map to find the ferry, waiting neighbors or Harbor.</p><p>Boat depth needed: ${draftBandsCopy(level)}. ${passengerCosts}. A passage must be at least as deep as the boat needs.</p><p>Boarding and unloading happen before the tide rises. Use the status button for the tide and pier forecast. Undo earlier actions or restart to recover from a losing plan.</p><p>Tab and Shift+Tab move between controls; Enter or Space activates them. Escape closes a dialog first; press it again to close the location card. Selection never spends an action.</p></details></div>`;
 
     $('restart').onclick = restart;
+    $('settings').insertAdjacentHTML('beforebegin','<button id="menu-sound"></button>');
+    $('menu-sound').onclick = toggleSound;
+    renderSound();
     if (sailingMossRequest) {
       document.querySelector('.menu-body')!.insertAdjacentHTML('afterbegin',
         `<p class="sailing-request"><strong>Moss’s request</strong> “${MOSS_REQUEST}”</p>`);
@@ -1617,6 +1648,7 @@ function renderDialog() {
       $('dialog-content').innerHTML = arrivalMarkup({
         level, state: s, result: session.result, best: mastery.best(level.id),
         successfulUndos: session.successfulUndos, forward, keepsake, offerRequest,
+        onward: next ? journeyStop(next) : undefined,
         requestMissed: sailingMossRequest && !requestFulfilled,
         notice: [mastery.issue, harborEntries.issue, issue].filter(Boolean).join(' '),
       });
@@ -1721,6 +1753,7 @@ function execute(action: Action) {
 
   const transaction = session.commit(copy(action));
   if (!transaction) return;
+  choosingRoute = false;
 
   clearReceipt();
 
@@ -1774,6 +1807,7 @@ function execute(action: Action) {
 function clearLocation(restore = false) {
   if (blocked()) return;
   const previous = locationSelection;
+  choosingRoute = false;
   locationSelection = null;
   selectionOrigin = null;
   actionOrigin = null;
@@ -1793,8 +1827,13 @@ function selectLocation(id: string, revealOffscreen = false) {
   )
     return;
   closingFence = null;
+  choosingRoute = false;
   actionOrigin = null;
-  if (revealOffscreen) world.frameLocation(id);
+  if (revealOffscreen) {
+    // Find is an explicit camera command. Ordinary inspection never reframes.
+    if (world.viewMode === 'overview') world.setViewMode('play');
+    world.frameLocation(id,true);
+  }
   if (locationSelection !== id) {
     locationSelection = id;
     locationDetails = false;
@@ -1848,12 +1887,14 @@ function renderMap() {
           loss: ['available', '!', 'adjacent, ' + facts.consequence],
           safe: ['available', '', 'adjacent passage available'],
         }[departure && facts.wouldLose ? 'safe' : facts.status];
-        const floods = change?.landings.some(pier => pier.nodeId === n.id);
+        const floods = change?.landings.some(pier => pier.nodeId === n.id && (pier.waiting.length || pier.winch));
         const deadline = floods ? `Floods in ${change!.remaining} action${change!.remaining === 1 ? '' : 's'}` : '';
-        const ring = facts.home && facts.status !== 'bridge-closed' ? iconMarkup('harbor-home')
+        const crew = passengerList(facts.waiting, level);
+        const waitingLabel = facts.waiting.length ? `<small class="map-waiting">${facts.waiting.length > 2 || crew.length > 21 ? facts.waiting.length + ' waiting' : escapeLabel(crew) + ' waiting'}</small>` : '';
+const ring = facts.home && facts.status !== 'bridge-closed' ? iconMarkup('harbor-home')
           : floods && ['safe', 'remote', 'current'].includes(facts.status) ? waterlineMark() : symbol;
         const countdown = floods ? `<span class="map-countdown" aria-hidden="true">${waterlineMark()}${change!.remaining}</span>` : '';
-        return `<div id="stop-${n.id}" class="map-stop" data-next-flood="${!!floods}" data-adjacent="${facts.relation === 'adjacent'}"><button id="map-${n.id}" class="map-target" data-status="${status}" data-risk="${!departure && facts.wouldLose ? 'loss' : 'safe'}" data-destination="${n.id}" aria-expanded="${locationSelection === n.id}" aria-controls="local-context" ${facts.current ? 'aria-current="location"' : ''} aria-label="Select ${facts.name}; ${description}${facts.home ? '; Home, delivery destination' : ''}${deadline ? '; ' + deadline : ''}" title="${[description, deadline].filter(Boolean).join(' · ')}" ${session.busy || s.status !== 'playing' ? 'disabled' : ''}><span class="map-hit"><span class="map-symbol" aria-hidden="true">${ring}</span></span><span class="map-name"><b class="cove-name cove-surface cove-surface--compact">${facts.name}${facts.home ? '<span class="map-home cove-objective"> · Home</span>' : ''}${countdown}</b></span></button></div>`;
+        return `<div id="stop-${n.id}" class="map-stop" data-next-flood="${!!floods}" data-adjacent="${facts.relation === 'adjacent'}"><button id="map-${n.id}" class="map-target" data-status="${status}" data-risk="${!departure && facts.wouldLose ? 'loss' : 'safe'}" data-destination="${n.id}" aria-expanded="${locationSelection === n.id}" aria-controls="local-context" ${facts.current ? 'aria-current="location"' : ''} aria-label="Select ${facts.name}; ${description}${facts.waiting.length ? '; ' + escapeLabel(crew) + ' waiting' : ''}${facts.home ? '; Home, delivery destination' : ''}${deadline ? '; ' + deadline : ''}" title="${[description, deadline].filter(Boolean).join(' · ')}" ${session.busy || s.status !== 'playing' ? 'disabled' : ''}><span class="map-hit"><span class="map-symbol" aria-hidden="true">${ring}</span></span><span class="map-name"><b class="cove-name cove-surface cove-surface--compact">${facts.name}${facts.home ? '<span class="map-home cove-objective"> · Home</span>' : ''}${countdown}${waitingLabel}</b></span></button></div>`;
       })
       .join('');
   for (const node of level.nodes) bindTarget($(`map-${node.id}`), node.id);
@@ -1906,6 +1947,15 @@ function renderLocation() {
       : '';
   const edge = facts.move ? edgeTo(session.state, facts.id, level) : null;
   const crossing = facts.move ? readingMarkup(depthReading(session.state, level, facts.move)) : '';
+  const here = depthReading(session.state,level);
+  const atDock = facts.current ? paragraph(
+    (facts.waiting.length ? `Waiting · ${passengerList(facts.waiting, level)}. ` : '') +
+    (facts.aboard.length ? `Aboard · ${passengerList(facts.aboard, level)}.` : 'Ferry empty.') +
+    (facts.boardingDepth ? ` Your ferry fits here · hull ${here.needed} / berth ${here.berth}.` : '') +
+    (facts.transferNote ? ' ' + facts.transferNote : ''), 'location-reason') : '';
+  const landingCrew = !facts.current && facts.waiting.length ? paragraph(facts.waitingCopy, 'location-reason') : '';
+  const arrival = facts.move && facts.canSail && facts.waiting.length ? preview(session.state,facts.move,level).state : null;
+  const arrivalLimit = arrival && arrival.status === 'playing' ? locationFacts(arrival,facts.id,level,tips.enabled).boardingDepth : '';
   const flow = edge?.current ? currentNotice(session.state, level, edge) : null;
   const loss = facts.wouldLose && facts.move ? preview(session.state, facts.move, level).state.lossReason : null;
   const floodWarning = loss?.code === 'PASSENGER_STRANDED'
@@ -1928,10 +1978,10 @@ function renderLocation() {
     ? '<button id="sail" data-risk="' + (facts.wouldLose ? 'loss' : 'safe') + '" ' + (facts.canSail ? '' : 'disabled') + '>Sail · 1 action</button>'
     : `<span class="current-place">${facts.current ? 'At ' : ''}${facts.name}</span>`;
   card.setAttribute('aria-label', facts.name + ' · free inspection');
-  card.innerHTML = '<div class="location-toolbar">' + actions + '<button id="location-details" aria-expanded="' + locationDetails + '" aria-controls="location-facts">Details</button><button id="close-location" aria-label="Close location card">×</button></div>' + crossing + paragraph(reason, facts.wouldLose ? 'location-warning' : 'location-reason') + '<div id="location-facts" ' + (locationDetails ? '' : 'hidden') + '>' + details + routes + '</div>';
+  card.innerHTML = '<div class="location-toolbar">' + actions + '<button id="location-details" aria-expanded="' + locationDetails + '" aria-controls="location-facts">Details</button><button id="close-location" aria-label="Close location card">×</button></div>' + crossing + atDock + landingCrew + (arrivalLimit ? paragraph('After arrival · ' + arrivalLimit, 'location-warning') : '') + paragraph(reason, facts.wouldLose ? 'location-warning' : 'location-reason') + '<div id="location-facts" ' + (locationDetails ? '' : 'hidden') + '>' + details + routes + '</div>';
   for (const button of card.querySelectorAll<HTMLButtonElement>('[data-inspect-route]')) {
     setControl(button, null, button.textContent ?? '', 'quiet');
-    button.onclick = () => selectLocation(button.dataset.inspectRoute!, true);
+    button.onclick = () => selectLocation(button.dataset.inspectRoute!);
   }
   setControl($('location-details'), null, 'Details', 'quiet');
   $('location-details').onclick = () => {
@@ -1942,7 +1992,7 @@ function renderLocation() {
   };
   setControl($('close-location'), 'close', 'Close location card', 'quiet', true);
   if ($('sail')) {
-    setControl($('sail'), 'sail', (facts.wouldLose ? 'Sail anyway to ' : 'Sail to ') + facts.name, 'action');
+    setControl($('sail'), 'sail', (facts.wouldLose ? 'Sail anyway to ' : 'Sail to ') + facts.name + ' · 1 action', 'action');
     $('sail').setAttribute('aria-label', (facts.wouldLose ? 'Sail anyway to ' : 'Sail to ') + facts.name + ' · 1 action');
   }
   $('close-location').onclick = (event) => {
@@ -1975,16 +2025,50 @@ function renderDock() {
   const dock = $('dock-actions'),
     facts = locationFacts(session.state, session.state.boatNodeId, level, tips.enabled),
     atSignal = !!level.bridge && facts.pierId === level.bridge.signalPierId,
-    canOpen = atSignal && !session.state.bridgeOpen,
-    visible =
-      !journeySurface() &&
-      (!locationSelection || locationSelection === session.state.boatNodeId) &&
-      !session.busy &&
-      !dialog.open &&
-      session.state.status === 'playing' &&
-      !facts.flooded &&
-      !!facts.pierId &&
-      !!(facts.board || facts.unload || facts.boardingDepth || canOpen);
+    canOpen = atSignal && !session.state.bridgeOpen && !facts.flooded,
+    playing = !journeySurface() && session.state.status === 'playing',
+    available = playing && !session.busy && !dialog.open,
+    resting = available && !choosingRoute && !locationSelection,
+    visible = available && locationSelection === facts.id && !facts.flooded && !!facts.pierId;
+  helm.hidden = journeySurface() || session.state.status === 'won';
+  $('decision').hidden = !available;
+  $('action-tabs').hidden = !resting;
+  $('route-choices').hidden = !available || !choosingRoute;
+  $('helm-place').textContent = 'Your ferry · ' + facts.name;
+  $('choose-sail').onclick = () => {
+    if (blocked()) return;
+    choosingRoute = true;
+    renderDock(); positionMap();
+    $('route-choices').querySelector('button')?.focus({preventScroll:true});
+  };
+  $('choose-passengers').onclick = () => selectLocation(facts.id);
+  $('open-bridge')?.remove();
+  if (canOpen && (resting || visible)) {
+    const open = document.createElement('button');
+    open.id = 'open-bridge';
+    setControl(open, null, 'Open bridge · 1 action', 'quiet');
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.onclick = () => openDialog('action', { type:'open-bridge' }, open.id);
+    $('action-tabs').querySelector('nav')!.append(open);
+    if (visible) $('local-context').append(open);
+  }
+  if (choosingRoute && available) {
+    const routes = $('route-choices');
+    routes.innerHTML = '<header><b>Sail from ' + facts.name + '</b><button type="button" class="dismiss-routes" aria-label="Close passages">×</button></header><div></div>';
+    routes.querySelector('button')!.onclick = () => { clearLocation(); $('choose-sail').focus(); };
+    for (const n of level.nodes.filter(n => edgeTo(session.state,n.id,level))) {
+      const option = locationFacts(session.state,n.id,level,tips.enabled);
+      const control = document.createElement('button');
+      control.dataset.inspectRoute = n.id;
+      const status = option.status === 'too-shallow' ? 'Too shallow' : option.status === 'bridge-closed' ? 'Bridge closed' :
+        option.status === 'against-current' ? 'Against current' : option.wouldLose ? 'Danger' : 'Inspect passage';
+      setControl(control,'sail',option.name,'quiet');
+      control.setAttribute('aria-label','Inspect '+option.name+' · '+status);
+      const note = document.createElement('small'); note.textContent = status; control.append(note);
+      control.onclick = () => selectLocation(n.id);
+      routes.querySelector('div')!.append(control);
+    }
+  }
   dock.hidden = !visible;
   dock.inert = !visible;
   if (!visible) return;
@@ -1992,10 +2076,6 @@ function renderDock() {
   dock.dataset.owner = facts.name;
 
   dock.replaceChildren();
-  const owner = document.createElement('span');
-  owner.className = 'dock-owner';
-  owner.textContent = 'At ' + facts.name;
-  dock.append(owner);
   const singleBoard = facts.waiting.length === 1 && (facts.board || facts.boardingDepth)
     ? depthReading(session.state, level, { type: 'board', passengerIds: facts.waiting }) : null;
   const showBoardingDepth = singleBoard && singleBoard.water < level.rules.draftBands.at(-1)!.draft;
@@ -2008,22 +2088,10 @@ function renderDock() {
     unavailable.setAttribute('aria-label', facts.boardingDepth);
     dock.append(unavailable);
   }
-  if (canOpen) {
-    const open = document.createElement('button');
-    open.id = 'open-bridge';
-    setControl(open, null, 'Open bridge', 'action');
-    open.setAttribute('aria-haspopup', 'dialog');
-    open.onclick = (event) => {
-      event.stopPropagation();
-      if (event.detail < 2) openDialog('action', { type: 'open-bridge' }, open.id);
-    };
-    dock.append(open);
-  }
-
   for (const type of ['board', 'unload'] as const) {
     const ids = type === 'board' ? facts.boardOptions : facts.aboard;
 
-    if (!ids.length || !facts[type]) continue;
+    if (!ids.length || (type === 'board' && facts.boardingDepth)) continue;
 
     const action = { type, passengerIds: [...ids] };
 
@@ -2040,17 +2108,17 @@ function renderDock() {
     setControl(
       button,
       type === 'unload' && facts.home ? 'harbor-home' : type,
-      ids.length === 1 ? info.label : groupLabel,
+      (ids.length === 1 ? info.label : groupLabel) + (direct ? ' · 1 action' : '…'),
       facts.home && type === 'unload' ? 'warm' : 'action',
     );
 
     if (!direct) button.setAttribute('aria-haspopup', 'dialog');
 
-    if (type === 'board' && showBoardingDepth) button.insertAdjacentHTML('beforeend', boardingReading(singleBoard));
+    if (direct || (type === 'board' && showBoardingDepth)) {
+      const projected = depthReading(session.state, level, action);
+      button.insertAdjacentHTML('beforeend', '<span class="transfer-depth">' + depthMark(projected.needed,projected.water) + 'After · ' + projected.load + '/' + projected.capacity + ' spaces · hull ' + projected.needed + ' / berth ' + projected.berth + '</span>');
+    }
     dock.append(button);
-    button.onfocus = () => {
-      if (keyboardInput && !blocked()) world.frameLocation(session.state.boatNodeId);
-    };
 
     button.onclick = (event) => {
       event.stopPropagation();
@@ -2080,13 +2148,18 @@ function render() {
   const departure = currentPassageDeparture(),
     s = departure ?? session.state,
     p = pierAt(s, level),
-    instrument = ferryInstrument(s, level),
+    instrument = ferryInstrument(s, level, sailingMossRequest),
     objective = objectiveCopy(s, level);
   $('objective').textContent = sailingMossRequest ? `Moss’s request · “${MOSS_REQUEST}”` : objective.headline;
   $('load-toggle').innerHTML = instrument.markup;
   $('load-toggle').setAttribute('aria-label', instrument.summary);
   $('readout').innerHTML =
-    instrument.details + `<span><b data-testid="turn">${String(s.turn).padStart(2, '0')}</b> actions · Tide <b data-testid="tide">${s.tideLevel}</b> · <b id="progress">${objective.progress}</b></span>`;
+    instrument.details + `<span><b data-testid="turn">${String(s.turn).padStart(2, '0')}</b> actions · Tide <b data-testid="tide">${s.tideLevel}</b> · <b id="progress">${objective.progress}</b></span>` +
+    level.piers.filter(pier => s.waitingByPier[pier.id]?.length).map(pier =>
+      `<button class="waiting-locator" data-locate-waiting="${pier.nodeId}">Find ${passengerList(s.waitingByPier[pier.id], level)} · ${nodeNames[pier.nodeId]}</button>`).join('');
+  for (const locator of $('readout').querySelectorAll<HTMLButtonElement>('[data-locate-waiting]')) {
+    locator.onclick = () => { toggleStatus(false); selectLocation(locator.dataset.locateWaiting!,true); };
+  }
   if (!$('place-index')) {
     const index = document.createElement('details');
     index.id = 'place-index';
@@ -2131,6 +2204,7 @@ function render() {
   $('undo').onclick = () => {
     if (!blocked()) undo();
   };
+  setControl($('wait'), 'wait', 'Wait · 1 action', 'quiet');
   $('wait').onclick = () => openDialog('action', { type: 'wait' }, 'wait');
   $('menu').onclick = () => openDialog('menu', undefined, 'menu');
   $('sound-toggle').onclick = toggleSound;
@@ -2153,7 +2227,8 @@ function undo() {
   if (dialog.open) closeDialog(false);
   if (session.undo()) {
     world.poses.undo();
-    locationSelection = null;
+    choosingRoute = false;
+  locationSelection = null;
     selectionOrigin = null;
     actionOrigin = null;
     sound.resetActionEffects();
@@ -2177,7 +2252,8 @@ function restart() {
   keepRescue();
   if (session.restart()) {
     world.poses.reset();
-    locationSelection = null;
+    choosingRoute = false;
+  locationSelection = null;
     selectionOrigin = null;
     actionOrigin = null;
     sound.resetActionEffects();
@@ -2403,56 +2479,6 @@ function playObstacles(persistentOnly = false) {
       return x || y ? new DOMRect(rect.x - x, rect.y - y, rect.width, rect.height) : rect;
     });
 }
-function fitLandscapeInstruments(bounds: Rectangle, figures: Rectangle[], endpoints: Endpoint[], stage: DOMRect) {
-  const signs = [$('load-toggle'), $('status-toggle')];
-  const viewportKey = [stage.width, stage.height, ...Object.values(bounds)].join(':');
-  if (viewportKey !== instrumentViewportKey) {
-    instrumentViewportKey = viewportKey;
-    for (const sign of signs) {
-      sign.style.removeProperty('--reading-x');
-      sign.style.removeProperty('--reading-y');
-    }
-    instrumentLayoutKey = '';
-  }
-  if (session.busy || world.viewPanned || journeySurface() || !signs[0].firstElementChild) return;
-  const key = [level.id, viewportKey, session.state.turn, session.state.boatNodeId,
-    world.viewMode, world.viewLocation, world.zoomStep, world.cameraRevision, ...signs.map(el => el.offsetHeight)].join(':');
-  if (key === instrumentLayoutKey) return;
-  instrumentLayoutKey = key;
-  for (const sign of signs) {
-    sign.style.removeProperty('--reading-x');
-    sign.style.removeProperty('--reading-y');
-  }
-  if (stage.width <= 580 || stage.width > 1000 || stage.height > 450) return;
-  const local = (element: HTMLElement) => {
-    const r = element.getBoundingClientRect();
-    return { left: r.left - stage.left, right: r.right - stage.left, top: r.top - stage.top, bottom: r.bottom - stage.top };
-  };
-  const fixed = [...document.querySelectorAll<HTMLElement>('.tools button, .view-controls > button')]
-    .filter(el => el.offsetWidth).map(local);
-  const targets = endpointTargets(endpoints.filter(p => p.x >= bounds.left && p.x <= bounds.right &&
-    p.y >= bounds.top && p.y <= bounds.bottom)).map(target => target.bounds);
-  const subjects = [...figures, ...targets];
-  for (const sign of signs) {
-    const r = local(sign);
-    if (figures.some(subject => overlaps(r, subject, 0)) || targets.some(target => overlaps(r, target, -4))) {
-      const horizontal = { left: bounds.left + 8, right: bounds.right - 8, top: r.top, bottom: r.bottom };
-      const vertical = { left: r.left, right: r.right, top: bounds.top + 8, bottom: bounds.bottom - 8 };
-      const anchor: [number, number] = [r.left, r.top];
-      const fit = (band: Rectangle) => placeLocalCard(r.right - r.left, r.bottom - r.top, band,
-        [...fixed, ...subjects], [anchor], anchor, 3);
-      const clear = fit(horizontal) ?? fit(vertical);
-      if (clear) {
-        sign.style.setProperty('--reading-x', clear.left - r.left + 'px');
-        sign.style.setProperty('--reading-y', clear.top - r.top + 'px');
-      }
-    }
-    fixed.push(local(sign));
-  }
-}
-function factsWidth() {
-  return locationSelection && locationFacts(session.state, locationSelection, level, tips.enabled).wouldLose ? 320 : 292;
-}
 function toggleStatus(open: boolean) {
   $('crossing-details').hidden = !open;
   $('load-toggle').setAttribute('aria-expanded', String(open));
@@ -2462,82 +2488,18 @@ function toggleStatus(open: boolean) {
 $('load-toggle').onclick = () => toggleStatus(!!$('crossing-details').hidden);
 $('close-status').onclick = () => { toggleStatus(false); $('load-toggle').focus({ preventScroll: true }); };
 
-function positionOwnedControls(
-  bounds: Rectangle, chrome: Rectangle[], figures: Rectangle[],
-  markers: { id: string; bounds: Rectangle }[], stage: Rectangle,
-  boat: Rectangle, lighthouse: Rectangle,
-) {
-  const placed: Rectangle[] = [];
-  const stops = markers.map(marker => marker.bounds);
-  const subjects = [...figures, lighthouse, ...stops];
-  const size = (element: HTMLElement) => ({ width: element.offsetWidth, height: element.offsetHeight });
-  function position(element: HTMLElement, box: Rectangle) {
-    element.style.left = box.left + 'px';
-    element.style.top = box.top + 'px';
-    placed.push(box);
-  }
-  const local = $('local-context');
-  cardPlacement = null;
-  protectedBounds = [];
-  if (locationSelection && !local.hidden) {
-    const marker = markers.find(m => m.id === locationSelection)!;
-    const inset = 4;
-    const width = Math.min(locationDetails ? 324 : factsWidth(), bounds.right - bounds.left - inset * 2);
-    local.style.width = width + 'px';
-    const midpoint = (bounds.top + bounds.bottom) / 2;
-    const above = Math.max(bounds.top, ...chrome.filter(r => r.bottom < midpoint).map(r => r.bottom + inset));
-    const below = Math.min(bounds.bottom, ...chrome.filter(r => r.top > midpoint).map(r => r.top - inset));
-    local.style.setProperty('--local-max-height', bounds.bottom - bounds.top + 'px');
-    if (locationDetails) {
-      const details = $('location-facts');
-      const headerHeight = local.offsetHeight - details.offsetHeight;
-      details.style.maxHeight = Math.max(48, below - above - headerHeight) + 'px';
-    }
-    const origin = selectionOrigin && {
-      left: selectionOrigin.x - stage.left - 7, right: selectionOrigin.x - stage.left + 7,
-      top: selectionOrigin.y - stage.top - 7, bottom: selectionOrigin.y - stage.top + 7,
-    };
-    protectedBounds = [...figures, ...chrome];
-    const nearby = besideOwner(size(local), marker.bounds, bounds, [...subjects, ...chrome, ...(origin ? [origin] : [])]);
-    local.dataset.placement = nearby ? 'local' : 'edge';
-    cardPlacement = nearby ?? atScreenEdge(size(local), bounds, chrome, subjects);
-    position(local, cardPlacement);
-  }
+// The same edge of the screen owns inspecting, boarding and sailing. The map
+// can use these measured bounds without following the ferry or moving a button.
+function positionOwnedControls(figures: Rectangle[], stage: Rectangle) {
+  const local = (element: HTMLElement) => {
+    const r = element.getBoundingClientRect();
+    return { left:r.left-stage.left, right:r.right-stage.left, top:r.top-stage.top, bottom:r.bottom-stage.top };
+  };
+  cardPlacement = $('local-context').hidden ? null : local($('local-context'));
+  dockPlacement = $('decision').hidden ? null : local($('decision'));
+  protectedBounds = figures;
   $('selection-leader').replaceChildren();
-  const dock = $('dock-actions');
-  dockPlacement = null;
-  if (!dock.hidden) {
-    const visible = overlaps(boat, bounds, 0);
-    dock.style.visibility = visible ? 'visible' : 'hidden';
-    if (visible) {
-      const obstacles = [...chrome, ...placed];
-      dock.dataset.placement = 'local';
-      dock.dataset.layout = 'row';
-      let nearby = besideOwner(size(dock), boat, bounds, [...obstacles, ...subjects]);
-      if (!nearby && dock.children.length > 2) {
-        dock.dataset.layout = 'column';
-        nearby = besideOwner(size(dock), boat, bounds, [...obstacles, ...subjects]);
-      }
-      if (!nearby) {
-        dock.dataset.placement = 'edge';
-        dock.dataset.layout = 'row';
-        const scenery = [...figures, lighthouse];
-        const edge = () => atScreenEdge(size(dock), bounds, obstacles, scenery, stops);
-        const row = edge();
-        nearby = row;
-        const score = (r: Rectangle) => edgeObstructions(r, obstacles, scenery, stops);
-        if (dock.children.length > 2 && score(row)) {
-          dock.dataset.layout = 'column';
-          const column = edge();
-          if (score(column) < score(row)) nearby = column;
-          else dock.dataset.layout = 'row';
-        }
-      }
-      dockPlacement = nearby;
-      position(dock, dockPlacement);
-    }
-  }
-  return placed;
+  return helm.hidden ? [] : [local(helm)];
 }
 
 function positionMap() {
@@ -2563,10 +2525,9 @@ function positionMap() {
   const figures = [boat, ...frame.passengers.map(atLocal)];
   const bounds = toLocal(safeBounds);
   const endpoints = frame.nodes.map(node => ({ id: node.id, x: node.x + ox, y: node.y + oy }));
-  fitLandscapeInstruments(bounds, [...figures, lighthouse], endpoints, stage);
   const chrome = playObstacles().map(toLocal);
   const markers = placeCoveTargets(endpoints, bounds, chrome, figures);
-  const placed = positionOwnedControls(bounds, chrome, figures, markers, stage, boat, lighthouse);
+  const placed = positionOwnedControls(figures, stage);
   const nav = $('map-labels');
   const density = world.viewStatus().mode === 'overview' ? 'overview' : 'play';
   if (nav.dataset.density !== density) nav.dataset.density = density;
@@ -2579,7 +2540,9 @@ function positionMap() {
   const focused = keyboardInput ? (document.activeElement as HTMLElement)?.dataset.destination : undefined;
   const current = session.state.boatNodeId;
   const priority = (id: string) => id === focused ? 0 : id === locationSelection ? 1 :
-    id === current ? 2 : $('stop-' + id)?.dataset.nextFlood === 'true' ? 3 : id === homeNodeId ? 4 : edgeTo(session.state, id, level) ? 5 : 6;
+    $('stop-' + id)?.dataset.nextFlood === 'true' ? 2 : id === homeNodeId ? 3 :
+    level.piers.some(p => p.nodeId === id && session.state.waitingByPier[p.id]?.length) ? 4 :
+    id === current ? 5 : edgeTo(session.state, id, level) ? 6 : 7;
   const labels = markers.flatMap(marker => {
     const group = $('stop-' + marker.id);
     if (!group) return [];

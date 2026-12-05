@@ -116,18 +116,8 @@ final class CrossingTests: XCTestCase {
     }
 
     func sail(_ name: String, turn number: Int) {
-        // The crossing details expose every stop even when a map label overlaps the HUD.
-        tap("Bring everyone to ", prefix: true)
-        if name == "Harbor" {
-            tap("Find Harbor")
-        } else {
-            if !button(name).exists {
-                let summary = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Inspect a place")).firstMatch
-                XCTAssertTrue(summary.waitForExistence(timeout: 6))
-                summary.tap()
-            }
-            tap(name)
-        }
+        tap("Sail")
+        tap("Inspect " + name + " ·", prefix: true)
         tap("Sail to " + name, prefix: true)
         turn(number)
     }
@@ -154,7 +144,10 @@ final class CrossingTests: XCTestCase {
             if button("Next").waitForExistence(timeout: 3) { tap("Next") }
         }
         tap("Take the helm")
-        tap("Let Moss ashore")
+        XCTAssertTrue(button("Passengers").waitForExistence(timeout: 12))
+        measureScene("holding-before-any-action", landscape: false)
+        tap("Passengers")
+        tap("Let Moss ashore", prefix: true)
         Thread.sleep(forTimeInterval: 1.5)
         measureScene("02-holding-portrait", landscape: false)
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -166,15 +159,18 @@ final class CrossingTests: XCTestCase {
         turn(1)
         sail("Shallows", turn: 2)
         sail("Rabbit Pier", turn: 3)
-        tap("Board")
+        tap("Passengers")
+        tap("Board…", prefix: true)
         tap("Board Pip and Rue", prefix: true)
         turn(4)
         sail("Shallows", turn: 5)
         sail("Stone Pier", turn: 6)
+        tap("Passengers")
         tap("Board Moss", prefix: true)
         turn(7)
         sail("Harbor", turn: 8)
-        tap("Bring home")
+        tap("Passengers")
+        tap("Bring home", prefix: true)
         let delivery = web.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bring ' AND label CONTAINS '1 action'")).firstMatch
         XCTAssertTrue(delivery.waitForExistence(timeout: 8))
         delivery.tap()
