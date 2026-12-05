@@ -1,5 +1,7 @@
 # Last Ferry — The Long Tide
 
+[Play the gameplay clarity review build locally](reviews/gameplay-clarity/REVIEW.md) · [Download the browser build](reviews/gameplay-clarity/last-ferry-gameplay-clarity.zip) · [Separate iPhone sound evidence](reviews/gameplay-clarity/audio/README.md)
+
 [Play in your phone browser](https://last-ferry-playtest.abumech.chatgpt.site/) · [iPhone playtest evidence](reviews/ios-playtest/REVIEW.md)
 
 [Android release-bundle rehearsal and offline update evidence](reviews/android-release-rehearsal/REVIEW.md)

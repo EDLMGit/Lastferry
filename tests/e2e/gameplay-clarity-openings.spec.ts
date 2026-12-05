@@ -8,12 +8,13 @@ import { productionURL } from './evidence';
 const out=process.env.CLARITY_OPENINGS;
 const all=process.env.CLARITY_ALL==='1';
 test.use({hasTouch:true,isMobile:true,deviceScaleFactor:1,video:'off'});
-for (const [view,w,h] of [['portrait',390,844],['landscape',780,320]] as const) {
+for (const [view,w,h] of [['portrait',390,844],['landscape',780,320],['desktop',1440,900]] as const) {
   test('untouched Journey openings '+view, async({browser})=>{
     test.setTimeout(600000);
     for (const [i,c] of storyCoves.entries()) {
+      if(view==='desktop' && c.id!=='holding-pier') continue;
       if(!all && !['holding-pier','bellwater','far-shore','wide-berth','lantern-reach'].includes(c.id)) continue;
-      const p=await browser.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+      const p=await browser.newPage({viewport:{width:w,height:h},isMobile:view!=='desktop',hasTouch:true,deviceScaleFactor:1});
       const save={version:1,completed:storyCoves.slice(0,i).map(x=>x.id),acknowledgedScenes:storyCoves.slice(0,i+1).map(x=>x.entryScene),checkpoint:{kind:'cove',id:c.id}};
       await p.addInitScript(record=>localStorage.setItem('last-ferry.journey.v1',JSON.stringify(record)),save);
       if(all) await p.addInitScript(()=>{

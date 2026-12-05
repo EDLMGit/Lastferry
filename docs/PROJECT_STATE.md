@@ -1,5 +1,9 @@
 # Last Ferry — Project state
 
+## Gameplay clarity candidate for the original phone playtest
+
+Free inspection, named commitments, the next tide event and Undo now share one interaction pattern from Holding Pier through the later coves. Replays use the earned Harbor log and return to the saved story. [Candidate and evidence](../reviews/gameplay-clarity/REVIEW.md). The published Site remains on version 32. The independent skiff prototype remains on PR #2.
+
 ## Browser playtest on iPhone
 
 The named-viewer playtest serves version 32. Its 13 game files match the verified production build. [iPhone review](../reviews/ios-playtest/REVIEW.md) · [Publication record](../reviews/ios-playtest/deployment-confirmation.json)
