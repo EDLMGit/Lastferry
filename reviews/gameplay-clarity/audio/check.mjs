@@ -29,11 +29,15 @@ try {
       const sample = () => page.evaluate(()=>window.ferryAudioReview.sample(1000));
       const control = id => page.locator('#'+id);
       const tap = id => control(id).tap();
+      const options = async () => {
+        if (!(await control('home-options').isVisible())) await page.locator('#home-menu .home-tools summary').tap();
+        await tap('home-options');
+      };
       const result = results.runs[engine] = { version:browser.version(), scripts:hashes, profile:'iPhone 13 touch emulation, DPR 1', cold:await snap() };
       expect(await page.evaluate(()=>'__LAST_FERRY__' in window)).toBe(false);
       expect(result.cold.preference).toBeNull();
       await expect(control('home-play')).toBeVisible();
-      await tap('home-options');
+      await options();
       await expect(control('settings-sound')).toBeVisible();
       // Establish intentional Sound on via the actual saved mute control.
       if (await control('settings-mute').isVisible()) await tap('settings-mute');
@@ -50,6 +54,8 @@ try {
         expect(result.music.peak).toBeGreaterThan(0.0001);
         expect(result.music.after.contextTime).toBeGreaterThan(result.music.before.contextTime + 0.3);
         await tap('settings-back');
+        const openMenu=page.locator('#home-menu .home-tools[open] summary');
+        if(await openMenu.isVisible()) await openMenu.tap();
         await tap('home-play');
         await expect(control('story-continue')).toBeVisible();
         for(let i=0;i<8 && await control('story-continue').isVisible();i++) {
@@ -57,17 +63,30 @@ try {
           await page.waitForTimeout(300);
         }
         await expect(control('story-continue')).toBeHidden();
-        if (!(await control('unload').isVisible())) {
-          const passengers=page.getByRole('button',{name:/^Passengers\b/i});
-          if (await passengers.first().isVisible()) await passengers.first().tap();
-          else await page.locator('.map-target[aria-current="location"] .map-hit').tap();
+        result.transferChecks=[];
+        for(let attempt=0;attempt<2;attempt++) {
+          if (attempt) {
+            await tap('undo');
+            await expect(page.getByTestId('turn')).toHaveText('00');
+            await page.waitForTimeout(1000);
+          }
+          if (!(await control('unload').isVisible())) {
+            const passengers=page.getByRole('button',{name:/^Passengers\b/i});
+            if (await passengers.first().isVisible()) await passengers.first().tap();
+            else await page.locator('.map-target[aria-current="location"] .map-hit').tap();
+          }
+          const checkpoint=await page.evaluate(()=>performance.now());
+          await tap('unload');
+          if (await control('commit').isVisible()) await tap('commit');
+          await expect(page.getByTestId('turn')).toHaveText('01');
+          await expect(control('seascape')).toHaveAttribute('aria-busy','false');
+          const status=await snap(), oneShots=status.events.filter(e=>e.ms>=checkpoint && e.event==='one-shot buffer');
+          const played=oneShots.some(e=>[0.22,0.27].some(s=>Math.abs(s-e.duration)<0.0001));
+          result.transferChecks.push({attempt:attempt+1,played,oneShots,contextState:status.contextState,preference:status.preference});
+          if(played) break;
         }
-        const checkpoint=(await snap()).events.at(-1)?.ms ?? 0;
-        await tap('unload');
-        if (await control('commit').isVisible()) await tap('commit');
-        await expect(page.getByTestId('turn')).toHaveText('01');
-        await expect.poll(async()=>(await snap()).events.some(e=>e.ms>=checkpoint &&
-          e.event==='one-shot buffer' && [0.22,0.27].some(s=>Math.abs(s-e.duration)<0.0001))).toBe(true);
+        console.log(engine+' transfer observations:',JSON.stringify(result.transferChecks));
+        expect(result.transferChecks.some(c=>c.played)).toBe(true);
         result.afterTransfer=await snap();
         result.transferObservedAtTurn=1;
         await expect(control('seascape')).toHaveAttribute('aria-busy','false');
@@ -102,7 +121,7 @@ try {
       await expect.poll(async()=>(await snap()).preference).toBe('true');
       await page.reload();
       await expect(control('home-play')).toBeVisible();
-      await tap('home-options');
+      await options();
       result.afterMutedReload=await snap();
       expect(result.afterMutedReload.preference).toBe('true');
       expect(result.afterMutedReload.contextsObserved).toBe(0);

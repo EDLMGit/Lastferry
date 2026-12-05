@@ -15,6 +15,12 @@ The [v32 publication receipt](../../ios-playtest/deployment-confirmation.json) p
 
 The focused audio suite passed 61 checks. Its controlled cases include rejection, stale pending requests, saved mute, page hiding and Apple's interrupted state. These exercise the game's response to those states. [Audio tests](../../../tests/unit/audio.test.ts)
 
+## Clarity candidate
+
+The [candidate measurements](candidate.json) identify the served JavaScript from [ec8c2c1](https://github.com/EDLMGit/Lastferry/commit/ec8c2c1abb591cb6e4ce57e185983cec07bc070c). Chromium's explicit Sound on fulfilled its resume, advanced 1.03 seconds during the sample and produced a post-master peak of 0.037. The first turn-one unload produced no observed one-shot buffer in this run. Undo and repeating the unload produced the expected 270 ms buffer while the context stayed running. The sound measurement retains both attempts.
+
+On the next sail, a real touch on **Mute** was received while the crossing was busy. At rest Menu exposed **Enable sound**. After reload the stored mute remained active and opening Home's Menu and Options created no audio graph. Windows WebKit again offered Retry and Mute with neither Web Audio constructor exposed. There was no physical iPhone speaker or Silent Mode comparison in these candidate checks.
+
 ## How to distinguish the causes on the handset
 
 Start at Home on the named private playtest or the candidate. Record the build hash, iPhone model, OS, browser or in-app context, speaker/output selection, media volume, Silent Mode and whether another app is playing music. Keep the existing saved settings for the first observation. Disconnect headphones only when specifically testing the built-in speaker. Use Safari's Web Inspector to paste [inspect.js](inspect.js) **before the first game tap**. The probe stays local to the inspected page. `await ferryAudioReview.sample()` records a one-second window and retains a short event history. Paste it again at Home after a reload.
