@@ -6,7 +6,10 @@ import {join,resolve} from 'node:path';
 const dir='.cache/clarity-early-capture/780x320';
 const out='reviews/gameplay-clarity/journey';
 const capture=JSON.parse(readFileSync(join(dir,'holding-return-recording.json')));
-const {frames,audio,audioStartEpochMs,viewport}=capture;
+const {audio,audioStartEpochMs,viewport}=capture;
+// CDP can deliver a later composite before an older JPEG finishes encoding.
+// The compositor's timestamp describes when it was displayed.
+const frames=[...capture.frames].sort((a,b)=>a.timestamp-b.timestamp);
 if(viewport.width!==780||viewport.height!==320||frames.length<15)throw Error('Missing native phone frames');
 const list=['ffconcat version 1.0'];
 frames.forEach((f,i)=>{
@@ -36,7 +39,8 @@ const stats=spawnSync('ffmpeg',['-nostdin','-i',file,'-vn','-af','volumedetect',
 const max=Number(stats.stderr.match(/max_volume: ([-.\d]+) dB/)[1]);
 if(!(max>-60&&max<=0))throw Error('Unexpected recorded audio');
 const receipt={clip,description:'Uncut final sail and redelivery at Holding Pier, Rue’s illustrated reward and the accepted story Another bell',
-  viewport,sourceFrames:frames.length,durationSeconds:Number(format.duration),video:v.codec_name,audio:a.codec_name,
+  viewport,sourceFrames:frames.length,durationSeconds:Number(format.duration),displaySpanSeconds:frames.at(-1).timestamp-frames[0].timestamp,
+  video:v.codec_name,audio:a.codec_name,
   peakDbfs:max,audioOffsetSeconds:offset,source:'Chromium displayed frames at their original timestamps and the runtime Web Audio mix',
   sha256:createHash('sha256').update(readFileSync(file)).digest('hex'),
   servedAssets:JSON.parse(readFileSync(join(out,'after/780x320/journey.json'))).assets};
