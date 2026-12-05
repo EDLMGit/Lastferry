@@ -3,7 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { productionURL } from './evidence';
 import { activate, idle, undo } from './ui';
-import { transferStart } from './large-cove-support';
+import { recordRescue, transferStart } from './large-cove-support';
+import { listenToOutput } from '../../reviews/lantern-reach-difficulty/play/controls';
 import { skipStory, witness } from './three-lanterns-support';
 import type { Action } from '../../src/game/rules';
 
@@ -41,7 +42,10 @@ test.use({isMobile:true,hasTouch:true,deviceScaleFactor:1,reducedMotion:'reduce'
 for (const size of [{width:390,height:844}, {width:780,height:320}]) {
   test('actual rescued captain can revisit and resume at '+size.width+'x'+size.height,async({page,browser})=>{
     test.setTimeout(360000);
-    await page.setViewportSize(size); await page.goto(productionURL);
+    const film=!!output && !before && size.width===780 && process.env.CLARITY_JOURNEY_FILM==='1';
+    await page.setViewportSize(size);
+    if(film) {await listenToOutput(page);await page.emulateMedia({reducedMotion:'no-preference'});}
+    await page.goto(productionURL);
     await expect(page.locator('#home-play')).toBeVisible();
     expect(await page.evaluate(()=>'__LAST_FERRY__' in window)).toBe(false);
     await shot(page,'fresh-home'); await tap(page,'home-practice');
@@ -67,12 +71,23 @@ for (const size of [{width:390,height:844}, {width:780,height:320}]) {
     }
     await tap(page,'cancel');
     expect(await checkpoint(page)).toEqual(unaccepted);
-    await undo(page,true); await act(page,route.at(-1)!);
-    await expect(page.locator('.arrival-lantern-count')).toHaveText('2/3 lanterns');
-    await tap(page,'continue-story'); await expect(page.locator('#dialog-title')).toHaveText('Another bell');
+    await undo(page,true);
+    if(film) {
+      await undo(page,true);
+      await expect.poll(()=>page.evaluate(()=>(window as any).__lastFerryMonitoredContext?.state)).toBe('running');
+    }
+    const stop=film?await recordRescue(page,'.cache/clarity-early-capture/780x320','holding-return',true):null;
+    try {
+      if(film) {await page.waitForTimeout(500);await act(page,route.at(-2)!);await page.waitForTimeout(650);}
+      await act(page,route.at(-1)!);
+      await expect(page.locator('.arrival-lantern-count')).toHaveText('2/3 lanterns');
+      if(film) await page.waitForTimeout(1600);
+      await tap(page,'continue-story'); await expect(page.locator('#dialog-title')).toHaveText('Another bell');
+      if(film) await page.waitForTimeout(2300);
+    } finally {if(stop)await stop();}
     const accepted=await checkpoint(page);
     expect(accepted.journey.completed).toEqual(['holding-pier']);
-    expect(accepted.best).toMatchObject({lanterns:2,successfulUndos:1}); expect(accepted.keepsakes).toContain('rue-lantern');
+    expect(accepted.best).toMatchObject({lanterns:2,successfulUndos:film?2:1}); expect(accepted.keepsakes).toContain('rue-lantern');
     await page.reload(); await expect(page.locator('#home-play')).toBeVisible(); await shot(page,'saved-home');
     await tap(page,'home-practice'); await expect(page.locator('[data-practice]')).toHaveCount(1);
     await expect(page.locator('#harbor-take-request')).toBeVisible(); await shot(page,'earned-log');
@@ -90,7 +105,7 @@ for (const size of [{width:390,height:844}, {width:780,height:320}]) {
     await expect(page.locator('#seascape')).toHaveAttribute('aria-label','Bellwater Cove');
     const final=await checkpoint(page); expect(final.best).toMatchObject({lanterns:3}); expect(final.keepsakes).toEqual(accepted.keepsakes);
     if (output) writeFileSync(join(output,size.width+'x'+size.height,'journey.json'),JSON.stringify({
-      browser:browser.version(),viewport:size,storageBeforeAcceptance:unaccepted,accepted,final,
+      browser:browser.version(),viewport:size,motion:film?'ordinary':'reduced',storageBeforeAcceptance:unaccepted,accepted,final,
       opening: 'fresh browser context', result:'Two full rescues. Close and final Undo/redelivery on the first. Earned revisit, improved best and return through Another bell to Bellwater turn zero.',
       assets:await page.locator('script[src],link[rel=stylesheet]').evaluateAll(els=>els.map(e=>e.getAttribute('src')??e.getAttribute('href'))),
     },null,2)+'\n');
