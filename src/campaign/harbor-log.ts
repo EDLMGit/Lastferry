@@ -79,15 +79,14 @@ export function harborLogMarkup(page: HarborPage, mastery: MasteryStore, issue: 
   const lanternPage = page.holdingRescued ? `<article class="harbor-entry" id="harbor-lantern-page">
     ${lanternIllustrationMarkup()}
     <div class="harbor-entry-copy"><h3>Rue’s Lantern</h3><p>Pip, Rue and Moss are home from Holding Pier.</p>
-    ${best ? `<div class="harbor-entry-best">Best rescue ${masteryBadgeMarkup(best)}</div>` : ''}
-    ${mayRevisitHolding ? `<button class="cove-button cove-button--quiet" id="harbor-replay-holding">${controlContent('replay', 'Revisit Holding Pier')}</button>` : ''}</div>
+    ${best ? `<div class="harbor-entry-best">Best rescue ${masteryBadgeMarkup(best)}</div>` : ''}</div>
   </article>` : '';
   const requestPage = mayRevisitHolding || page.mossEarned ? `<article class="harbor-entry harbor-request" id="harbor-moss-page" data-earned="${page.mossEarned}">
     ${page.mossEarned ? mossIllustrationMarkup() : ''}
     <div class="harbor-entry-copy">
       ${page.mossEarned ? `<h3>${MOSS_ENTRY_TITLE}</h3>` : `<div class="harbor-author"><img src="${portraitSources['sheep-wool']}" alt="" width="50" height="50"><h3>Moss’s request</h3></div>`}
       <blockquote>“${MOSS_REQUEST}”</blockquote>
-      ${mayRevisitHolding ? `<p class="request-outcome">${page.mossEarned ? 'Keepsake earned' : 'Keepsake to earn'} · <strong>${MOSS_ENTRY_TITLE}</strong></p><p class="request-return">Your Journey stays at ${escapeLabel(saved.scene ? saved.step+' · '+saved.place : saved.place)}.</p>` : ''}
+      ${mayRevisitHolding ? `<p class="request-outcome">${page.mossEarned ? 'Keepsake earned' : 'Keepsake to earn'} · <strong>${MOSS_ENTRY_TITLE}</strong></p><p class="request-return">${page.record?.checkpoint.kind==='complete' && !saved.scene ? 'Your Journey is complete. Return here after the request.' : `Your Journey stays at ${escapeLabel(saved.scene ? saved.step+' · '+saved.place : saved.place)}.`}</p>` : ''}
       ${mayRevisitHolding ? `<button class="cove-button ${page.mossEarned ? 'cove-button--quiet' : 'cove-button--warm'}" id="harbor-take-request">${controlContent('sail', page.mossEarned ? 'Revisit Moss’s request' : 'Take Moss’s request')}</button>` : ''}
     </div>
   </article>` : '';

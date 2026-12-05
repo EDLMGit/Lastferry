@@ -198,7 +198,7 @@ test('first choice and illustrated reward continue straight to Another bell and 
   await expect(page.locator('#harbor-moss-page')).toHaveAttribute('data-earned', 'true');
   await expect(page.locator('#harbor-lantern-page .mastery-badge')).toHaveAccessibleName(/3 of 3 lanterns/);
   await expect(page.locator('[data-practice]')).toHaveCount(1);
-  await tap(page, 'harbor-replay-holding');
+  await tap(page, 'practice-holding-pier');
   await expect(page.locator('#seascape')).toHaveAttribute('aria-label', storyCoves[0].level.title);
   await expect(page.locator('#seascape')).toHaveJSProperty('inert', false);
   await sail(page, ordinary.slice(0, 1));
