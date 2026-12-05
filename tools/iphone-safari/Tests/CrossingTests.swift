@@ -147,6 +147,8 @@ final class CrossingTests: XCTestCase {
         }
         tap("Take the helm")
         XCTAssertTrue(button("Passengers").waitForExistence(timeout: 12))
+        XCTAssertTrue(button("Bring 3 neighbors home", prefix: true).exists)
+        XCTAssertTrue(button("Wait · 1 action").exists)
         measureScene("holding-before-any-action", landscape: false)
         tap("Map and views")
         XCTAssertTrue(button("Rabbit Pier", prefix: true).waitForExistence(timeout: 6))
