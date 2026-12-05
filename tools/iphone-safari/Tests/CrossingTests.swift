@@ -133,10 +133,12 @@ final class CrossingTests: XCTestCase {
         }
         XCTAssertTrue(button("Play").waitForExistence(timeout: 35), "MobileSafari must render the production Home")
         screenshot("01-home")
+        tap("Menu")
         if button("Enable sound").exists { tap("Enable sound") }
         if button("Retry sound").exists { tap("Retry sound") }
         let soundRunning = button("Mute sound").waitForExistence(timeout: 6)
         observations.append(["audioContextRunningAfterTap": soundRunning])
+        tap("Menu")
         tap("Play")
         // The opening holds its final handoff until the player taps it.
         for _ in 0..<3 {
