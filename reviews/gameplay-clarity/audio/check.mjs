@@ -70,7 +70,28 @@ try {
           e.event==='one-shot buffer' && [0.22,0.27].some(s=>Math.abs(s-e.duration)<0.0001))).toBe(true);
         result.afterTransfer=await snap();
         result.transferObservedAtTurn=1;
-        if (await control('sound-toggle').isVisible()) await tap('sound-toggle');
+        await expect(control('seascape')).toHaveAttribute('aria-busy','false');
+        if (await control('choose-sail').isVisible()) {
+          await tap('choose-sail');
+          await page.locator('#route-choices [data-inspect-route="shallows"]').tap();
+          await page.evaluate(()=>{
+            document.addEventListener('click',function observe(e){
+              if (!e.target.closest?.('#sound-toggle')) return;
+              window.ferryAudioReview.travelMute = { trusted:e.isTrusted,
+                busy:document.getElementById('seascape').getAttribute('aria-busy') };
+              document.removeEventListener('click',observe,true);
+            },{capture:true,passive:true});
+          });
+          await tap('sail');
+          await tap('sound-toggle');
+          result.muteDuringSail=await page.evaluate(()=>window.ferryAudioReview.travelMute);
+          expect(result.muteDuringSail).toEqual({trusted:true,busy:'true'});
+          await expect(control('seascape')).toHaveAttribute('aria-busy','false');
+          await tap('menu');
+          await expect(control('menu-sound')).toBeVisible();
+          result.restingMenuSound=await control('menu-sound').getAttribute('data-sound-intent');
+          expect(result.restingMenuSound).toBe('enable');
+        } else if (await control('sound-toggle').isVisible()) await tap('sound-toggle');
         else {
           await tap('menu');
           const mute = page.getByRole('button',{name:/^Mute sound/i}).first();
