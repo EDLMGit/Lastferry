@@ -12,7 +12,7 @@ permissions:
 jobs:
   crossing:
     runs-on: macos-15
-    timeout-minutes: 18
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +34,15 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node node_modules/vite/bin/vite.js build
+          mkdir -p .cache/iphone-safari
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          build = pathlib.Path('dist')
+          files = {p.relative_to(build).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in sorted(build.rglob('*')) if p.is_file()}
+          pathlib.Path('.cache/iphone-safari/build-files.json').write_text(json.dumps({
+              'workflowSource': os.environ['GITHUB_SHA'], 'files': files}, indent=2))
+          PY
       - name: Start the iPhone and compile the native UI test
         timeout-minutes: 5
         run: |
@@ -69,7 +78,7 @@ jobs:
           include-hidden-files: true
           retention-days: 7
       - name: Rotate and rescue using native touch
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: |
           set -o pipefail
           xcodebuild test-without-building -project tools/iphone-safari/SafariCrossing.xcodeproj -scheme Crossing \
@@ -79,8 +88,21 @@ jobs:
       - name: Extract native screenshots and measurements
         if: always()
         run: |
+          # Keep the actual named, composed iPhone frames even if Xcode takes
+          # too long to finish writing its result bundle after XCTest exits.
+          python3 - <<'PY'
+          import os, pathlib, shutil
+          root = pathlib.Path.home()/'Library/Developer/CoreSimulator/Devices'/os.environ['IPHONE_UDID']/'data/Containers/Data/Application'
+          destination = pathlib.Path('.cache/iphone-safari/native')
+          for directory in root.glob('*/Documents/LastFerrySafariEvidence'):
+              shutil.copytree(directory, destination, dirs_exist_ok=True)
+          PY
           if [ -d "$RUNNER_TEMP/crossing.xcresult" ]; then
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/crossing.xcresult" --output-path .cache/iphone-safari/screens
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/crossing.xcresult" --output-path .cache/iphone-safari/screens || echo "::warning::Could not export the XCTest result bundle"
+          fi
+          if [ ! -f .cache/iphone-safari/native/07-restored-bellwater.png ] && [ ! -f .cache/iphone-safari/screens/manifest.json ]; then
+            echo "::error::Missing both the native crossing frames and the XCTest attachments"
+            exit 1
           fi
       - name: Save Safari evidence
         if: always()

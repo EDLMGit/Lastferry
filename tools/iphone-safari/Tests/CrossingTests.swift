@@ -13,9 +13,10 @@ final class CrossingTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        attach(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), "last-screen")
+        screenshot("last-screen")
         attach(XCTAttachment(string: safari.debugDescription), "accessibility-tree")
         let json = try JSONSerialization.data(withJSONObject: observations, options: [.prettyPrinted, .sortedKeys])
+        saveEvidence(json, "observations.json")
         attach(XCTAttachment(data: json, uniformTypeIdentifier: "public.json"), "observations.json")
     }
 
@@ -39,15 +40,25 @@ final class CrossingTests: XCTestCase {
         target.tap()
     }
 
-    func screenshot(_ name: String) {
-        attach(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), name)
+    func saveEvidence(_ bytes: Data, _ name: String) {
+        do {
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("LastFerrySafariEvidence", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try bytes.write(to: folder.appendingPathComponent(name), options: .atomic)
+        } catch { XCTFail("Could not retain simulator evidence: " + error.localizedDescription) }
+    }
+
+    func screenshot(_ name: String, _ screen: XCUIScreenshot = XCUIScreen.main.screenshot()) {
+        saveEvidence(screen.pngRepresentation, name + ".png")
+        attach(XCTAttachment(screenshot: screen), name)
     }
 
     // On a cold Safari launch the accessibility tree can publish the Home button
     // while the window still displays only the page background. Wait for its
     // golden face at the actual tappable location in the native screenshot.
-    func waitForPaintedContinue() {
-        let target = button("Continue")
+    func waitForPaintedHome(_ label: String, _ name: String) {
+        let target = button(label)
         let painted = NSPredicate { _, _ in
             guard target.exists, target.isHittable else { return false }
             let image = XCUIScreen.main.screenshot().image
@@ -66,15 +77,62 @@ final class CrossingTests: XCTestCase {
             return rgb[0] > 170 && rgb[1] > 130 && Int(rgb[0]) - Int(rgb[2]) > 50
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: painted, object: nil)], timeout: 22),
-                       .completed, "Cold Home must be painted under the Continue touch")
-        screenshot("06-saved-home")
+                       .completed, "Home must be painted below its " + label + " control")
+        screenshot(name)
+    }
+
+    func homeOptionsSound() {
+        // Safari exposes the Home disclosure and the in-cove Menu with the
+        // same name. The Home disclosure sits below the Harbor log entry.
+        let log = button("Harbor log", prefix: true)
+        XCTAssertTrue(log.waitForExistence(timeout: 12))
+        func homeMenu() -> XCUIElement? {
+            web.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Menu'"))
+                .allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY >= log.frame.maxY - 2 }
+        }
+        guard let menu = homeMenu() else { XCTFail("Missing the painted Home Menu beneath Harbor log"); return }
+        menu.tap()
+        tap("Options")
+        let status = { (text: String) in self.web.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ OR value == %@", text, text)).firstMatch }
+        let hasSoundState = NSPredicate { _, _ in
+            ["Sound is playing.", "Sound is muted.", "Sound starts when you play. You can also enable it here.",
+             "Sound is waiting. Tap Retry sound, or keep it muted."].contains { status($0).exists }
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: hasSoundState, object: nil)], timeout: 12),
+                       .completed, "Options must show the live Web Audio status")
+        screenshot("sound-options")
+        // Opening Options can itself activate audio through a trusted gesture.
+        // Establish intentional mute before enabling, even if Safari auto-started it.
+        let playing = status("Sound is playing.")
+        let muted = status("Sound is muted.")
+        if !muted.exists && button("Mute sound").exists {
+            tap("Mute sound")
+            XCTAssertTrue(muted.waitForExistence(timeout: 8), "The mute touch should reach the preference owner")
+            observations.append(["sound": "Intentionally muted in Home Options"])
+        }
+        tap("Enable sound")
+        if !playing.waitForExistence(timeout: 5) {
+            XCTAssertTrue(status("Sound is waiting. Tap Retry sound, or keep it muted.").exists)
+            tap("Retry sound")
+        }
+        XCTAssertTrue(playing.waitForExistence(timeout: 12), "Options must report the AudioContext running after a deliberate trusted touch")
+        XCTAssertTrue(button("Mute sound").exists, "Running must also change the Sound control")
+        observations.append(["audioContextRunningAfterTap": true, "surface": "Home Menu → Options", "status": playing.label])
+        screenshot("sound-running")
+        tap("Back")
+        XCTAssertTrue(button("Play").waitForExistence(timeout: 10))
+        if button("Options").exists {
+            guard let reopened = homeMenu() else { XCTFail("Home Menu unavailable after returning from Options"); return }
+            reopened.tap()
+        }
     }
 
     // Measure pixels after OS composition, including the actual WebGL layer.
     // Exclude the browser chrome and the game's persistent top and bottom controls.
     func measureScene(_ name: String, landscape: Bool) {
         let screen = XCUIScreen.main.screenshot()
-        attach(XCTAttachment(screenshot: screen), name)
+        screenshot(name, screen)
         let image = screen.image
         XCTAssertEqual(image.size.width > image.size.height, landscape)
         let rect = CGRect(x: image.size.width * 0.18, y: image.size.height * 0.38,
@@ -132,13 +190,8 @@ final class CrossingTests: XCTestCase {
             safari.open(address)
         }
         XCTAssertTrue(button("Play").waitForExistence(timeout: 35), "MobileSafari must render the production Home")
-        screenshot("01-home")
-        tap("Menu")
-        if button("Enable sound").exists { tap("Enable sound") }
-        if button("Retry sound").exists { tap("Retry sound") }
-        let soundRunning = button("Mute sound").waitForExistence(timeout: 6)
-        observations.append(["audioContextRunningAfterTap": soundRunning])
-        tap("Menu")
+        waitForPaintedHome("Play", "01-home")
+        homeOptionsSound()
         tap("Play")
         // The opening holds its final handoff until the player taps it.
         for _ in 0..<3 {
@@ -193,7 +246,7 @@ final class CrossingTests: XCTestCase {
 
         safari.terminate()
         safari.open(URL(string: "?return=1", relativeTo: address)!.absoluteURL)
-        waitForPaintedContinue()
+        waitForPaintedHome("Continue", "06-saved-home")
         tap("Continue")
         turn(0)
         XCTAssertTrue(button("Select Bell ", prefix: true).exists ||
@@ -205,6 +258,5 @@ final class CrossingTests: XCTestCase {
             XCTAssertGreaterThan(frame["sampledColors"] as! Int, 150, String(describing: frame))
             XCTAssertLessThan(frame["dominantFraction"] as! Double, 0.55, String(describing: frame))
         }
-        XCTAssertTrue(soundRunning, "The sound control should report a running AudioContext after a trusted touch")
     }
 }
