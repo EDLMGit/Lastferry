@@ -3,7 +3,7 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const out = process.argv[2] ?? 'reviews/gameplay-clarity/later';
-const raw = '.cache/clarity-later-capture';
+const raw = process.env.CLARITY_LATER_CAPTURE ?? '.cache/clarity-later-capture';
 execFileSync(process.execPath,['reviews/arrival-bubble/encode-recording.mjs',join(raw,'390x844')],{stdio:['ignore','ignore','inherit']});
 const media=JSON.parse(readFileSync(join(raw,'MEDIA.json'),'utf8'));
 media.video='wait-bridge-tide.mp4';

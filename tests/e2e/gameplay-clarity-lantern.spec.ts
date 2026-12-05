@@ -98,7 +98,7 @@ test('Lantern Reach shows Wait, the winch, a costly wrong boarding and the accep
   await check('Opening');
   await picture('lantern-opening');
   if(film) await expect.poll(()=>page.evaluate(()=>(window as any).__lastFerryMonitoredContext?.state)).toBe('running');
-  const stop=film?await recordRescue(page,'.cache/clarity-later-capture/390x844','final-arrival',true):null;
+  const stop=film?await recordRescue(page,join(process.env.CLARITY_LATER_CAPTURE??'.cache/clarity-later-capture','390x844'),'final-arrival',true):null;
   try{
     await doAction({type:'wait'},'wait-preview');await back();
     await doAction(winning[0],'signal-passage');
