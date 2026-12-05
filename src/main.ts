@@ -238,6 +238,7 @@ let emphasis: string | undefined;
 let selectionOrigin: { x: number; y: number } | null = null;
 let actionOrigin: { x: number; y: number } | null = null;
 let lastPointer: { x: number; y: number; control: Element | null } | null = null;
+let priorPointerControl: Element | null = null;
 let cardPlacement: Rectangle | null = null;
 let protectedBounds: Rectangle[] = [];
 let labelLayout = new Map<string, Rectangle>();
@@ -1273,6 +1274,13 @@ function focusAvailable(preferred?: string) {
 function blocked() {
   return journeySurface() || session.busy || dialog.open || fullscreenSupport.promoting;
 }
+// Phone browsers can count two nearby taps on different buttons as a double
+// click. Only coalesce repeated presses on the same gameplay operation. The
+// pointer-down identity and post-commit/dismissal fences still run separately.
+function repeatedOperation(event: MouseEvent) {
+  return event.detail > 1 &&
+    (!event.isTrusted || priorPointerControl?.id === (event.currentTarget as HTMLElement).id);
+}
 function currentPassageDeparture() {
   const action = activeTransition?.action;
   if (action?.type !== 'move') return null;
@@ -2005,7 +2013,7 @@ function renderLocation() {
   };
   if ($('sail')) $('sail').onclick = (event) => {
     event.stopPropagation();
-    if (blocked() || event.detail > 1 || locationSelection !== facts.id) return;
+    if (blocked() || repeatedOperation(event) || locationSelection !== facts.id) return;
     const current = locationFacts(session.state, facts.id, level, tips.enabled);
     if (!current.move || !current.canSail) return;
     if (current.wouldLose !== facts.wouldLose || current.consequence !== facts.consequence) {
@@ -2123,7 +2131,7 @@ function renderDock() {
     button.onclick = (event) => {
       event.stopPropagation();
 
-      if (blocked() || event.detail > 1) return;
+      if (blocked() || repeatedOperation(event)) return;
 
       const current = transferFacts(session.state, action, level, tips.enabled);
 
@@ -2919,6 +2927,7 @@ document.addEventListener(
       return;
     }
     keyboardInput = false;
+    priorPointerControl = lastPointer?.control ?? null;
     lastPointer = { x: e.clientX, y: e.clientY, control: (e.target as Element).closest('button') };
     captureSoundIntent(e.target);
     storyActionIntent = (e.target as Element).closest('#story-continue') ? storyActionKey() : null;
